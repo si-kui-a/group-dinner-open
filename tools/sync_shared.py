@@ -5,15 +5,15 @@ Usage:
     python tools/sync_shared.py OLD_REPO_DIR            # copy shared files over
     python tools/sync_shared.py OLD_REPO_DIR --check    # exit 1 if any shared file differs
 
-Shared = pure logic, menu data, styles and their tests. Backend (store.js), app.js and
-index.html differ on purpose and are never touched.
+Shared = pure logic, plan-card rendering (view.js), menu data, styles and their tests. Backend (store.js), app.js (entry and
+page wiring) and index.html differ on purpose and are never touched.
 """
 import argparse
 import shutil
 import sys
 from pathlib import Path
 
-SHARED = ["core.js", "menu-data.js", "style.css", "tests/core.test.mjs", "tests/calc.test.mjs"]
+SHARED = ["core.js", "menu-data.js", "view.js", "style.css", "tests/core.test.mjs", "tests/calc.test.mjs"]
 HERE = Path(__file__).resolve().parent.parent
 
 
