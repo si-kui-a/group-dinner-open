@@ -130,7 +130,7 @@ function zoomDialog() {
  * Fills `host` with the share UI. `onEnter` runs when the host confirms they saved the links.
  * `showTestBadge` adds the TEST ROOM pill (a reminder that the room is for testing).
  */
-export function renderShare(host, { friendUrl, adminUrl, onEnter, showTestBadge = true }) {
+export function renderShare(host, { friendUrl, adminUrl, code, onEnter, showTestBadge = true }) {
   host.textContent = "";
   const wrap = el("div", "share");
   if (showTestBadge) wrap.append(el("span", "test-badge", "TEST ROOM"));
@@ -139,7 +139,8 @@ export function renderShare(host, { friendUrl, adminUrl, onEnter, showTestBadge 
   const dialog = zoomDialog();
   wrap.append(
     linkCard({ title: "給朋友的連結", url: friendUrl, live }),
-    el("p", "note share-pw", "朋友進房還需要你設定的房間密碼，請另外告知。"),
+    el("p", "note share-pw", "朋友打開連結就直接進房，不必輸入代碼；連結遺失時，朋友也能在首頁只輸入下方房間代碼進入。"),
+    linkCard({ title: "房間代碼", url: code, live }),
     linkCard({ title: "你的主辦者連結", warn: "含管理金鑰，請勿外流；遺失無法找回。", url: adminUrl, live }),
     qrPanel({ friendUrl, adminUrl, dialog }),
     live, dialog,

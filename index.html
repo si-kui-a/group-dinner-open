@@ -37,7 +37,6 @@
     <h2>建立聚餐房間</h2>
     <div class="create-form">
       <label class="frow"><span class="ftxt">活動名稱</span><input id="newTitle" maxlength="60" placeholder="例如：年後同學聚餐"></label>
-      <label class="frow"><span class="ftxt">房間密碼<small class="hint">6 字以上，朋友進房要輸入</small></span><input id="newPw" type="password" maxlength="72" autocomplete="new-password"></label>
       <label class="frow"><span class="ftxt">開始日期</span><input id="newStart" type="date"></label>
       <label class="frow"><span class="ftxt">結束日期<small class="hint">最多 60 天</small></span><input id="newEnd" type="date"></label>
       <label class="frow"><span class="ftxt">人數上限<small class="hint">2–100，含同行者</small></span><input id="newMax" type="number" min="2" max="100" value="20"></label>
@@ -45,12 +44,18 @@
       <button type="button" id="createBtn" class="chip create-btn">建立房間</button>
     </div>
     <p id="homeNote" class="note" aria-live="polite"></p>
-    <p class="note join-hint">要加入朋友的房間，請直接開朋友給你的連結。</p>
+    <div class="join-box">
+      <h2>加入朋友的房間</h2>
+      <p class="note join-hint">打開朋友給的連結就會直接進房；只有房間代碼也可以在這裡輸入。</p>
+      <label class="frow"><span class="ftxt">房間代碼<small class="hint">例如 ABCD-EF23-GH45</small></span><span class="pw-wrap"><input id="joinPw" type="password" maxlength="72" autocomplete="off"><button type="button" class="chip pw-toggle" data-pw-toggle="joinPw" aria-pressed="false">顯示代碼</button></span></label>
+      <button type="button" id="joinBtn" class="chip">用代碼進入</button>
+      <p id="joinNote" class="note" aria-live="polite"></p>
+    </div>
   </section>
 
   <section id="gate" hidden>
     <h2>進入房間</h2>
-    <label>房間密碼 <input id="gatePw" type="password" maxlength="72" autocomplete="off"></label>
+    <label>房間代碼 <span class="pw-wrap"><input id="gatePw" type="password" maxlength="72" autocomplete="off"><button type="button" class="chip pw-toggle" data-pw-toggle="gatePw" aria-pressed="false">顯示代碼</button></span></label>
     <button type="button" id="gateBtn" class="chip">進入</button>
     <p id="gateNote" class="note" aria-live="polite"></p>
   </section>
@@ -127,7 +132,7 @@
   <section class="cute-sticky">
     <h2>網友心得（轉述，非官方）</h2>
     <ul class="note-list">
-      <li>1F 可只用餐，無低消，只收人頭費；需點一位公關，另有公關費。不提供外帶。</li>
+      <li>1F 可只用餐，無低消，只收人頭費；需點公關（最低節數暫以 6 節計），另有公關費。不提供外帶。</li>
       <li>20:00 前入場餐點半價（只限餐點，酒水全價；社群貼文說 1F 也適用）。1F 是大舞廳開放座位與舞池區，沒有包廂。</li>
       <li>網友推薦：酸辣湯、炸雞腿、炸水餃。</li>
       <li>有煙味，沒有無菸室。</li>

@@ -1,6 +1,6 @@
 import { MENU } from "./menu-data.js";
 import { EARLY_BEFORE, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, commonDays, plan, openDates, topSlots, topPlans, upcoming, ymd } from "./core.js";
-import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend } from "./store.js";
+import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates } from "./core.js";
 import { renderShare } from "./share.js";
 
@@ -13,8 +13,9 @@ const FLOORS = [["1", "1F 舞廳"], ["2", "2F KTV"], ["any", "都可以"]];
 const params = new URLSearchParams(location.hash.slice(1));
 const room = /^[\w-]{4,40}$/.test(params.get("r") || "") ? params.get("r") : "";
 const store = room ? createRoomSession(room) : null;
-if (room && params.get("k")) {
-  store.setAdminKey(params.get("k"));
+if (room && (params.get("k") || params.get("g"))) {
+  if (params.get("k")) store.setAdminKey(params.get("k"));
+  if (params.get("g")) store.setGuestKey(params.get("g"));
   history.replaceState(null, "", `${location.pathname}${location.search}#r=${room}`);
 }
 window.addEventListener("hashchange", () => location.reload());
@@ -29,7 +30,6 @@ let savedNick = localStorage.getItem(`gdo:me:${room}`) || "";
 // Set only after the final submit succeeded; this nick can no longer be edited from this browser.
 let finalNick = localStorage.getItem(`gdo:final:${room}`) || "";
 let viewEarly = false; // UI-only (never saved): which 20:00 slot the floor cards show
-let fitOnly = false; // UI-only: Top 5 filter
 let delay = 3000;
 const pastDeadline = () => !!info?.deadline && Date.now() + serverSkew > Date.parse(info.deadline);
 const locked = () => (!!finalNick && me.nick.trim() === finalNick) || pastDeadline();
@@ -147,7 +147,7 @@ const planCard = ({ r, l }) => {
   return `<div class="card"><div class="card-head"><b class="pill-title">${planName(r)}</b><span class="meta">${r.n} 人・預算中位數 ${r.cap ?? "—"}/人・${r.earlyCount}／${r.n} 人接受 20:00 前入場</span></div>
     <table><tr><td>${esc(r.roomName)}（${r.n} 人）每小時 ${r.roomRate} × ${r.hours} 小時<small class="hint">${r.floor === "1" ? "1F 為開放座位，座位費最多計 3 小時" : r.early ? "2F 20:00 前入場，包廂只計 1 小時" : "2F 包廂最多計 3 小時，此處用大家「最長可待」的中位數"}</small></td><td></td><td class="num">${r.room}</td></tr>
     <tr><td>${head}<small class="hint">入場每人收一次；${r.creditable ? "可抵餐飲，不足仍收" : "不可抵餐飲"}；官方資料未載明滯留時長，以現場為準</small></td><td></td><td class="num">${r.head}</td></tr>
-    <tr><td>公關 ${r.hostessUnits} ${r.floor === "1" ? "× 10 分鐘（每 10 分鐘 260）" : "鐘（每鐘 1800）"}<small class="hint">${r.floor === "1" ? "1F 必點 1 位，至少計 1 單位；" : r.hostessUnits ? "" : "未加；"}時長與加點以現場為準</small></td><td></td><td class="num">${r.hostess}</td></tr>${rows}${skipRows}${credit}</table>
+    <tr><td>公關 ${r.hostessUnits} ${r.floor === "1" ? "× 10 分鐘（每 10 分鐘 260）" : "鐘（每鐘 1800）"}<small class="hint">${r.floor === "1" ? "1F 必點公關，最低節數暫以 6 節（1 小時）計，另加的 +1 為額外 10 分鐘；" : r.hostessUnits ? "" : "未加；"}舞廳原話：「公關一小時6節 1560的。加人頭費一人220元。可以抵餐，公關小姐一個小時1560元。人頭費220 可以抵餐。」最低節數官方尚未確認，6 節為預設值，以現場為準；人頭費可否抵餐的樓層亦未註明</small></td><td></td><td class="num">${r.hostess}</td></tr>${rows}${skipRows}${credit}</table>
     <div class="total"><span>合計 <b>${r.total}</b></span><span>每人 <b>${r.perPerson}</b></span>${saveTag}</div>
     <p class="note">均攤：合計 ${r.total} ÷ ${r.n} 人，無條件進位${split ? `，多收 ${split} 元` : "，剛好整除"}；以上金額皆已含一成服務費${r.creditable ? "。2F 人頭費可抵餐飲，餐飲不足時仍收人頭費" : "。1F 人頭費不可抵餐飲"}</p>${over}${lateOnes}${skip}${alts}</div>`;
 };
@@ -192,8 +192,6 @@ function renderResults() {
   const example = !named.length;
   const planPeople = example ? [{ nick: "範例", budget: 1500, hours: 3, early: true, floor: "2", dishes: MENU.slice(0, 3).map((m) => m.id) }] : named;
   const plans5 = topPlans(planPeople, MENU, cfg, 5);
-  const shown = fitOnly ? plans5.filter((p) => p.status === "ok") : plans5;
-  const closest = fitOnly && !shown.length ? [...plans5].sort((a, b) => a.over - b.over).slice(0, 3) : [];
 
   const tally = {};
   named.forEach((p) => (p.prefDates || []).forEach((d) => (tally[d] = (tally[d] || 0) + heads(p))));
@@ -221,9 +219,9 @@ function renderResults() {
     <p class="note-grey">早鳥僅餐點半價；2F 包廂只算 1 小時；上方推薦與前五組只列 20:00 前入場的時段。</p>
     ${floorCards.length ? floorCards.map(planCard).join("") : '<p class="empty">尚無人填寫</p>'}
     <h3>符合預算中位數區間 Top 5${example ? "（範例試算：1 人・預算 1500）" : ""}</h3>
-    <div class="chips">${chip("全部 Top 5", !fitOnly).replace("<button", '<button data-fit="all"')}${chip("僅符合預算區間", fitOnly).replace("<button", '<button data-fit="ok"')}</div>
+    <p class="note-grey">與上方「公關 +1」「20:00 前／後入場」同一組設定；每組右上角標示是否落在預算中位數區間。</p>
     ${!example && !plans5.some((p) => p.hits) ? '<p class="note-grey">還沒有人選餐點，以下為固定費用試算。</p>' : ""}
-    ${fitOnly && !shown.length ? `<p class="empty">沒有方案落在預算區間內，列出最接近的：</p><div class="top5">${closest.map(top5Card).join("")}</div>` : `<div class="top5">${shown.map(top5Card).join("")}</div>`}
+    <div class="top5">${plans5.map(top5Card).join("")}</div>
     <p class="note">價格以現場為準。</p>`;
 
   const count = (id) => named.reduce((s, p) => s + (p.dishes?.includes(id) ? heads(p) : 0), 0);
@@ -277,7 +275,7 @@ async function poll() {
     delay = 3000;
     return true;
   } catch (e) {
-    if (e.code === "bad_token") { store.logout(); show("gate"); $("gateNote").textContent = "登入已過期，請重新輸入密碼。"; return false; }
+    if (e.code === "bad_token") { store.logout(); show("gate"); $("gateNote").textContent = "登入已過期，請重新輸入房間代碼。"; return false; }
     if (e.code === "not_found") { show("home"); $("homeNote").textContent = "找不到這個房間。"; return false; }
     if (e.code === "rate_limited") delay = Math.min(delay * 2, 30000);
     $("mode").textContent = errorText(e) + "（自動重試中）";
@@ -322,7 +320,7 @@ async function submit() {
     localStorage.removeItem(`gdo:draft:${room}`);
     await poll();
   } catch (e) {
-    if (e.code === "bad_token") { store.logout(); show("gate"); $("gateNote").textContent = "登入已過期，請重新輸入密碼；你的草稿還在。"; }
+    if (e.code === "bad_token") { store.logout(); show("gate"); $("gateNote").textContent = "登入已過期，請重新輸入房間代碼；你的草稿還在。"; }
     else say(errorText(e));
   } finally {
     applyLock();
@@ -342,7 +340,7 @@ async function create() {
   $("createBtn").disabled = true;
   try {
     const r = await createRoomApi().createRoom({
-      title: $("newTitle").value.trim(), password: $("newPw").value,
+      title: $("newTitle").value.trim(),
       start: $("newStart").value, end: $("newEnd").value,
       max: +$("newMax").value, deadline: toIso($("newDeadline").value),
     });
@@ -351,7 +349,7 @@ async function create() {
     // The admin key is shown once; the host must keep this link, a lost key cannot be recovered.
     note.textContent = "";
     renderShare(note, {
-      friendUrl: roomUrl(r.room),
+      friendUrl: `${roomUrl(r.room)}&g=${r.guest_key}`, code: formatCode(r.guest_key),
       adminUrl: `${roomUrl(r.room)}&k=${r.admin_key}`,
       onEnter: () => { location.hash = `#r=${r.room}`; },
     });
@@ -377,7 +375,7 @@ function renderAdmin() {
     $("admStart").value = info.date_start; $("admEnd").value = info.date_end;
     $("admMax").value = info.max_people; $("admDeadline").value = toLocalInput(info.deadline);
     $("tzName").textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    $("shareLink").textContent = roomUrl(room);
+    $("shareLink").textContent = info.guest_key ? `${roomUrl(room)}&g=${info.guest_key}` : roomUrl(room);
   }
   $("admList").innerHTML = people.map((p) => `<button type="button" class="chip" data-del="${esc(p.nick)}" aria-label="刪除 ${esc(p.nick)} 的回覆">${esc(p.nick)} ✕</button>`).join("") || '<span class="empty">尚無回覆</span>';
 }
@@ -400,10 +398,6 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.view) {
     viewEarly = b.dataset.view === "early";
-    return renderResults();
-  }
-  if (b.dataset.fit) {
-    fitOnly = b.dataset.fit === "ok";
     return renderResults();
   }
   if (b.dataset.cfg === "hostess") {
@@ -452,6 +446,26 @@ $("nick").addEventListener("input", (e) => { me.nick = e.target.value; say(""); 
 $("budget").addEventListener("input", (e) => { me.budget = +e.target.value > 0 ? +e.target.value : null; touch(); });
 $("submit").addEventListener("click", submit);
 $("createBtn").addEventListener("click", create);
+async function joinByPw() {
+  const note = $("joinNote"), btn = $("joinBtn");
+  note.textContent = "";
+  btn.disabled = true;
+  try {
+    const id = await loginByPassword($("joinPw").value);
+    $("joinPw").value = "";
+    location.hash = `#r=${id}`;
+  } catch (e) { note.textContent = errorText(e); }
+  finally { btn.disabled = false; }
+}
+$("joinBtn").addEventListener("click", joinByPw);
+$("joinPw").addEventListener("keydown", (e) => { if (e.key === "Enter") joinByPw(); });
+// Every code field can be revealed so people can check what they typed.
+document.querySelectorAll("[data-pw-toggle]").forEach((b) => b.addEventListener("click", () => {
+  const input = $(b.dataset.pwToggle), reveal = input.type === "password";
+  input.type = reveal ? "text" : "password";
+  b.textContent = reveal ? "隱藏代碼" : "顯示代碼";
+  b.setAttribute("aria-pressed", String(reveal));
+}));
 $("gateBtn").addEventListener("click", enter);
 $("gatePw").addEventListener("keydown", (e) => { if (e.key === "Enter") enter(); });
 $("admSave").addEventListener("click", admSave);
@@ -487,7 +501,7 @@ async function start() {
     $("mode").textContent = store?.mode === "local" || !hasBackend() ? "本機測試模式：資料只存在這個瀏覽器。" : "";
     return;
   }
-  if (store.hasToken() || store.hasAdminKey()) {
+  if (store.hasToken() || store.hasAdminKey() || store.hasGuestKey()) {
     // Admin key (or a still-valid token): try straight in; a bad token falls back to the password gate.
     show("survey");
     start();
