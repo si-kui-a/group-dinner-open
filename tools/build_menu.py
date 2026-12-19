@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 # heading keyword -> (floor, kind); order matters (first match wins).
-# Food is one shared menu for both floors ("all"); drinks are priced per floor.
+# Food is one shared menu for both floors ("all"); drinks are priced per floor,
+# except drinks identical on both floors, which merge_common() shares.
 SECTIONS = [
     ("2樓 KTV 菜單", "all", "food"),
     ("1F 舞廳 酒水單", "1", "drink"),
@@ -32,9 +33,25 @@ def parse(text):
     return items
 
 
+def merge_common(items):
+    """Drinks listed identically (category, name, price) on both floors become one shared item (floor "all")."""
+    key = lambda i: (i["cat"], i["name"], i["price"])
+    f1 = {key(i) for i in items if i["floor"] == "1" and i["kind"] == "drink"}
+    f2 = {key(i) for i in items if i["floor"] == "2" and i["kind"] == "drink"}
+    common = f1 & f2
+    out = []
+    for i in items:
+        if i["kind"] == "drink" and i["floor"] in ("1", "2") and key(i) in common:
+            if i["floor"] == "2":
+                continue  # the 1F row is kept and promoted
+            i = {**i, "id": "A-" + i["id"].split("-", 1)[1], "floor": "all"}
+        out.append(i)
+    return out
+
+
 def main():
     src = Path(sys.argv[1]).read_text(encoding="utf-8")
-    items = parse(src)
+    items = merge_common(parse(src))
     ids = [i["id"] for i in items]
     assert len(ids) == len(set(ids)), "duplicate item ids"
     out = Path(__file__).resolve().parent.parent / "menu-data.js"

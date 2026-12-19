@@ -1,11 +1,11 @@
 import { MENU } from "./menu-data.js";
-import { EARLY_BEFORE, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, commonDays, plan, openDates, topSlots, topPlans, upcoming, ymd } from "./core.js";
+import { rawLine, EARLY_BEFORE, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, commonDays, plan, openDates, topSlots, topPlans, upcoming, ymd } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates } from "./core.js";
 import { renderShare } from "./share.js";
+import { esc, planName, STATUS, top5Card, planCard as planCardOf } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const FLOORS = [["1", "1F 舞廳"], ["2", "2F KTV"], ["any", "都可以"]];
 
 // Hash: "#r=<room>" for guests, "#r=<room>&k=<adminKey>" for the host. No room = home page (create one).
@@ -112,45 +112,6 @@ const roster = () => {
   const others = people.filter((p) => p.nick && p.nick !== mine);
   return mine ? [...others, { ...me, nick: mine }] : others;
 };
-const planName = (r) => `${r.floor === "1" ? "1F 舞廳" : "2F KTV"} • ${r.early ? "20:00 前入場" : "20:00 後入場"}`;
-const STATUS = { ok: ["st-ok", "符合區間"], near: ["st-near", "微超標"], over: ["st-over", "超標"], none: ["st-none", "無預算資料"] };
-const top5Card = (p, i) => {
-  const [cls, text] = STATUS[p.status];
-  const tag = p.status === "near" || p.status === "over" ? `${text} +$${p.over}` : text;
-  const chips = p.items.length
-    ? p.items.map((m) => `<span class="tag">${esc(m.name)}${p.early && m.kind === "food" ? " ½" : ""}</span>`).join("")
-    : '<span class="empty">只有固定費用</span>';
-  const range = p.lo == null ? "" : `區間 ${p.lo}–${p.hi}`;
-  return `<div class="top-card${i === 0 ? " first" : ""}"><div class="top-head"><span class="rank">#${i + 1}</span><span class="pill-title">${FLOOR_NAME[p.floor]} • ${p.early ? "20:00 前" : "20:00 後"}</span><span class="st ${cls}">${tag}</span></div>
-    <p class="note">${esc(p.label)}${range ? `・${range}` : ""}</p><div class="chips">${chips}</div>
-    <table><tr><td>包廂／座位（計 ${p.hours} 小時）</td><td class="num">${p.room}</td></tr><tr><td>人頭費（每人入場收一次）</td><td class="num">${p.head}</td></tr><tr><td>公關（${p.hostessUnits} ${p.floor === "1" ? "× 10 分鐘" : "鐘"}）</td><td class="num">${p.hostess}</td></tr>${p.foodSum != null ? `<tr><td>餐點（含服務費）</td><td class="num">${p.foodSum}</td></tr><tr><td>酒水（含服務費）</td><td class="num">${p.drinkSum}</td></tr>` : `<tr><td>餐飲小計（含服務費）</td><td class="num">${p.sum}</td></tr>`}${p.credit ? `<tr><td>人頭費抵餐飲</td><td class="num">−${p.credit}</td></tr>` : ""}</table>
-    <div class="total"><span>合計 <b>${p.total}</b></span><span>每人 <b>${p.perPerson}</b></span></div></div>`;
-};
-const planCard = ({ r, l }) => {
-  const diff = viewEarly && l ? l.perPerson - r.perPerson : 0;
-  const saveTag = !viewEarly ? "" : diff > 0 ? `<span class="save">省 ${diff} / 人</span>` : '<span class="note-grey">早鳥僅餐點半價</span>';
-  const alt = r.combos.slice(1).map((c, i) => `<li>第 ${i + 2} 組：${c.items.map((m) => esc(m.name)).join("、")}（♡ ${c.votes}・合計 ${c.total}・每人 ${c.perPerson}）</li>`).join("");
-  const alts = alt ? `<p class="note">其他高票組合（同樣符合預算中位數）</p><ul>${alt}</ul>` : "";
-  const rows = r.picked.map((m) => `<tr><td>${esc(m.name)}</td><td class="num" title="${m.votes} 票">♡ ${m.votes}</td><td class="num">${m.line}</td></tr>`).join("");
-  // Over-budget dishes stay listed with their price; the extra cost and per-person figure are shown in red.
-  const allSum = r.voted.reduce((s, m) => s + m.line, 0);
-  const allTotal = r.creditable
-    ? r.total - Math.max(r.head, r.itemsSum) + Math.max(r.head, allSum)
-    : r.total + allSum - r.itemsSum;
-  const skipRows = r.skipped.map((m) => `<tr class="over-row"><td>${esc(m.name)}（超出預算）</td><td class="num">♡ ${m.votes}</td><td class="num">${m.line}</td></tr>`).join("");
-  const skip = r.skipped.length ? `<p class="over">全部列入：合計 <b>${allTotal}</b>・每人 <b>${Math.ceil(allTotal / r.n)}</b>，超出預算中位數 ${allTotal - r.cap * r.n}（${Math.ceil(allTotal / r.n) - r.cap} / 人）</p>` : "";
-  const over = r.overBudget ? `<p class="over">固定費用（包廂、人頭、公關）已超過人均中位數，請調高預算或換樓層。</p>` : "";
-  const lateOnes = r.early && r.earlyCount < r.n ? `<p class="warn">有 ${r.n - r.earlyCount} 人未勾選接受 20:00 前入場，此方案需他們提早到。</p>` : "";
-  const head = `人頭費 200×${r.n}`;
-  const credit = r.credit ? `<tr><td>人頭費抵餐飲</td><td></td><td class="num">−${r.credit}</td></tr>` : "";
-  const split = r.perPerson * r.n - r.total;
-  return `<div class="card"><div class="card-head"><b class="pill-title">${planName(r)}</b><span class="meta">${r.n} 人・預算中位數 ${r.cap ?? "—"}/人・${r.earlyCount}／${r.n} 人接受 20:00 前入場</span></div>
-    <table><tr><td>${esc(r.roomName)}（${r.n} 人）每小時 ${r.roomRate} × ${r.hours} 小時<small class="hint">${r.floor === "1" ? "1F 為開放座位，座位費最多計 3 小時" : r.early ? "2F 20:00 前入場，包廂只計 1 小時" : "2F 包廂最多計 3 小時，此處用大家「最長可待」的中位數"}</small></td><td></td><td class="num">${r.room}</td></tr>
-    <tr><td>${head}<small class="hint">入場每人收一次；${r.creditable ? "可抵餐飲，不足仍收" : "不可抵餐飲"}；官方資料未載明滯留時長，以現場為準</small></td><td></td><td class="num">${r.head}</td></tr>
-    <tr><td>公關 ${r.hostessUnits} ${r.floor === "1" ? "× 10 分鐘（每 10 分鐘 260）" : "鐘（每鐘 1800）"}<small class="hint">${r.floor === "1" ? "1F 必點公關，最低節數暫以 6 節（1 小時）計，另加的 +1 為額外 10 分鐘；" : r.hostessUnits ? "" : "未加；"}舞廳原話：「公關一小時6節 1560的。加人頭費一人220元。可以抵餐，公關小姐一個小時1560元。人頭費220 可以抵餐。」最低節數官方尚未確認，6 節為預設值，以現場為準；人頭費兩層樓皆依使用者確認視為可抵餐</small></td><td></td><td class="num">${r.hostess}</td></tr>${rows}${skipRows}${credit}</table>
-    <div class="total"><span>合計 <b>${r.total}</b></span><span>每人 <b>${r.perPerson}</b></span>${saveTag}</div>
-    <p class="note">均攤：合計 ${r.total} ÷ ${r.n} 人，無條件進位${split ? `，多收 ${split} 元` : "，剛好整除"}；以上金額皆已含一成服務費${r.creditable ? "。人頭費可抵餐飲，餐飲不足時仍收人頭費" : "。人頭費不可抵餐飲"}</p>${over}${lateOnes}${skip}${alts}</div>`;
-};
 
 function renderResults() {
   const named = roster();
@@ -217,7 +178,7 @@ function renderResults() {
       <span class="seg">${chip("20:00 後入場", !viewEarly).replace("<button", '<button data-view="late"')}${chip("20:00 前入場（早鳥半價）", viewEarly).replace("<button", '<button data-view="early"')}</span>
     </div>
     <p class="note-grey">早鳥僅餐點半價；2F 包廂只算 1 小時；上方推薦與前五組只列 20:00 前入場的時段。</p>
-    ${floorCards.length ? floorCards.map(planCard).join("") : '<p class="empty">尚無人填寫</p>'}
+    ${floorCards.length ? floorCards.map((x) => planCardOf(x, viewEarly)).join("") : '<p class="empty">尚無人填寫</p>'}
     <h3>符合預算中位數區間 Top 5${example ? "（範例試算：1 人・預算 1500）" : ""}</h3>
     <p class="note-grey">與上方「公關 +1」「20:00 前／後入場」同一組設定；每組右上角標示是否落在預算中位數區間。</p>
     ${!example && !plans5.some((p) => p.hits) ? '<p class="note-grey">還沒有人選餐點，以下為固定費用試算。</p>' : ""}

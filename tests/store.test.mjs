@@ -32,9 +32,16 @@ test("menu rows are well formed and ids unique", () => {
   for (const x of MENU) {
     assert.ok(["1", "2", "all"].includes(x.floor), x.id);
     assert.ok(["food", "drink"].includes(x.kind), x.id);
-    assert.equal(x.floor === "all", x.kind === "food", x.id);
+    if (x.kind === "food") assert.equal(x.floor, "all", x.id);
+    if (x.floor === "all" && x.kind === "drink") assert.ok(x.id.startsWith("A-"), x.id); // drinks sold on both floors are merged
     assert.ok(Number.isInteger(x.price) && x.price > 0, x.id);
   }
+});
+
+test("drinks identical on both floors are one shared item, counted on each floor", () => {
+  const shared = MENU.filter((x) => x.kind === "drink" && x.floor === "all");
+  assert.equal(shared.length, 4);
+  assert.equal(MENU.length, 160);
 });
 
 test("a checkout without config.js runs in local mode, never against the placeholders", { skip: existsSync(new URL("../config.js", import.meta.url)) && "a local config.js is present" }, () => {
