@@ -69,3 +69,9 @@ test("runner-up combos are collapsed with a diff pill row and a full-menu toggle
   assert.doesNotMatch(html, /<details class="dish-fold" open/);
   assert.equal((html.match(/<span class="tag">/g) || []).length, 6 + 8);
 });
+
+test("app.js wiring: stored rows pass through normalizePerson", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(src, /people = rows\.filter\(\(x\) => x\.nick !== CONFIG_NICK\)\.map\(normalizePerson\)/);
+});

@@ -1,7 +1,7 @@
 import { MENU } from "./menu-data.js";
 import { rawLine, FINISH_BY, EARLY_LABEL, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, commonDays, plan, openDates, topSlots, topPlans, upcoming, ymd } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
-import { roomDates } from "./core.js";
+import { roomDates, normalizePerson } from "./core.js";
 import { renderShare } from "./share.js";
 import { esc, planName, STATUS, top5Card, planCard as planCardOf, setHtmlKeepOpen, validNick } from "./view.js";
 
@@ -241,7 +241,7 @@ async function poll() {
     const { room: r, rows } = await store.get();
     const c = rows.find((x) => x.nick === CONFIG_NICK);
     if (c) cfg = { ...cfg, ...c };
-    people = rows.filter((x) => x.nick !== CONFIG_NICK);
+    people = rows.filter((x) => x.nick !== CONFIG_NICK).map(normalizePerson);
     applyInfo(r, rows);
     if (r.is_admin) renderAdmin(); else show("survey");
     renderOffDate();
