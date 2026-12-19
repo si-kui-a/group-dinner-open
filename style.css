@@ -206,3 +206,9 @@ input[type=password], input[type=date], input[type=datetime-local] { font: inher
 .qr-dialog { border: 0; border-radius: 20px; padding: 16px; text-align: center; }
 .qr-dialog::backdrop { background: rgba(47, 93, 138, .45); }
 .enter-btn { justify-self: start; margin-top: 4px; }
+
+/* Show/hide toggle sits beside a password input. */
+.pw-wrap { display: flex; gap: .4rem; align-items: center; }
+.pw-wrap input { flex: 1; min-width: 0; }
+.pw-toggle { white-space: nowrap; }
+.join-box { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid currentColor; }
