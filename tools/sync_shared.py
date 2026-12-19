@@ -35,7 +35,7 @@ def differing(src: Path, dst: Path):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("old_repo")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
