@@ -5,7 +5,9 @@ import { roomDates, normalizePerson } from "./core.js";
 import { renderShare } from "./share.js";
 import { esc, planName, STATUS, top5Card, planCard as planCardOf, setHtmlKeepOpen, validNick } from "./view.js";
 import { createShare } from "./share-card.js";
+import { mountScrollFab } from "./scroll-fab.js";
 
+mountScrollFab();
 const $ = (id) => document.getElementById(id);
 const FLOORS = [["1", "1F 舞廳"], ["2", "2F KTV"], ["any", "都可以"]];
 
