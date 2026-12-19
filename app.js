@@ -3,7 +3,7 @@ import { rawLine, EARLY_BEFORE, stayHours, slotWindow, clock, heads, headCount, 
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates } from "./core.js";
 import { renderShare } from "./share.js";
-import { esc, planName, STATUS, top5Card, planCard as planCardOf } from "./view.js";
+import { esc, planName, STATUS, top5Card, planCard as planCardOf, setHtmlKeepOpen } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
 const FLOORS = [["1", "1F 舞廳"], ["2", "2F KTV"], ["any", "都可以"]];
@@ -65,7 +65,7 @@ function renderOffDate() {
     const wd = WEEKDAYS[new Date(d + "T00:00:00").getDay()];
     return `<button type="button" class="chip day" data-pref="${d}" aria-pressed="${!!me.prefDates?.includes(d)}">${+d.slice(5, 7)}/${+d.slice(8)}<small>${wd}</small></button>`;
   }).join("");
-  $("offSlots").innerHTML = selDate ? SLOTS.map((s) => `<button type="button" class="chip on-off" data-slot="${s.id}" aria-pressed="${!!me.offDates[selDate]?.includes(s.id)}" aria-label="${esc(s.label)} 不行">${esc(s.label)} ✕</button>`).join("") : "";
+  $("offSlots").innerHTML = selDate && dates.includes(selDate) ?SLOTS.map((s) => `<button type="button" class="chip on-off" data-slot="${s.id}" aria-pressed="${!!me.offDates[selDate]?.includes(s.id)}" aria-label="${esc(s.label)} 不行">${esc(s.label)} ✕</button>`).join("") : "";
 }
 
 // Party size stepper (base 1 = just me).
@@ -157,13 +157,13 @@ function renderResults() {
   const plans5 = topPlans(planPeople, MENU, { ...cfg, hostess: top5Cfg.hostess }, 99).filter((p) => p.early === top5Cfg.early).slice(0, 5);
 
   const tally = {};
-  named.forEach((p) => (p.prefDates || []).forEach((d) => (tally[d] = (tally[d] || 0) + heads(p))));
+  named.forEach((p) => (p.prefDates || []).filter((d) => dates.includes(d)).forEach((d) => (tally[d] = (tally[d] || 0) + heads(p))));
   const prefList = Object.entries(tally).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
   const pref = prefList.length
     ? `<h3>最期望的日期</h3><p>${prefList.map(([d, c]) => `${+d.slice(5, 7)}/${+d.slice(8)}（週${WEEKDAYS[new Date(d + "T00:00:00").getDay()]}）♡ ${c}`).map(esc).join("・")}</p>`
     : "";
 
-  $("results").innerHTML = `
+  setHtmlKeepOpen($("results"), `
     <h3>參與者（${total}）</h3>
     <div class="chips">${named.length ? named.map((p) => `<span class="tag who">${esc(p.nick)}${heads(p) > 1 ? ` ＋${heads(p) - 1}` : ""}</span>`).join("") : '<span class="empty">尚無資料</span>'}</div>
     <h3>樓層票數</h3>
@@ -179,7 +179,7 @@ function renderResults() {
       ${chip("公關 +1（2F 一鐘／1F 10 分鐘）", cfg.hostess > 0).replace("<button", '<button data-cfg="hostess"')}
       <span class="seg">${chip("20:00 後入場", !viewEarly).replace("<button", '<button data-view="late"')}${chip("20:00 前入場（早鳥半價）", viewEarly).replace("<button", '<button data-view="early"')}</span>
     </div>
-    <p class="note-grey">早鳥僅餐點半價；2F 包廂只算 1 小時；上方推薦與前五組只列 20:00 前入場的時段。</p>
+    <p class="note-grey">早鳥僅餐點半價；2F 包廂只算 1 小時；${viewEarly ? "上方推薦與前五組只列 20:00 前入場的時段。" : "目前檢視不限入場時間。"}</p>
     ${floorCards.length ? floorCards.map((x) => planCardOf(x, viewEarly)).join("") : '<p class="empty">尚無人填寫</p>'}
     <h3>符合預算中位數區間 Top 5${example ? "（範例試算：1 人・預算 1500）" : ""}</h3>
     <div class="chips">
@@ -190,7 +190,7 @@ function renderResults() {
     ${!plans5.length ? '<p class="note-grey">此設定下沒有可列的組合（例如沒有人接受 20:00 前入場）。</p>' : ""}
     ${!example && !plans5.some((p) => p.hits) ? '<p class="note-grey">還沒有人選餐點，以下為固定費用試算。</p>' : ""}
     <div class="top5">${plans5.map(top5Card).join("")}</div>
-    <p class="note">價格以現場為準。</p>`;
+    <p class="note">價格以現場為準。</p>`);
 
   const count = (id) => named.reduce((s, p) => s + (p.dishes?.includes(id) ? heads(p) : 0), 0);
   const top = Math.max(1, ...MENU.map((m) => count(m.id)));
@@ -218,6 +218,7 @@ function applyInfo(r, rows) {
   info = r;
   serverSkew = Date.parse(r.now) - Date.now();
   dates = upcoming(roomDates(r.date_start, r.date_end), ymd(new Date(Date.now() + serverSkew)));
+  if (!dates.includes(selDate)) selDate = "";
   document.title = `${r.title}｜聚餐統計`;
   $("rangeText").textContent = `可填寫 ${md(r.date_start)}–${md(r.date_end)}`;
   const parts = [];

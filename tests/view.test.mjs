@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { MENU } from "../menu-data.js";
 import { topPlans } from "../core.js";
-import { top5Card, esc, planCard } from "../view.js";
+import { top5Card, esc, planCard, setHtmlKeepOpen } from "../view.js";
 
 const people = [{ nick: "a", budget: 1500, hours: 3, early: true, floor: "2", dishes: MENU.slice(0, 2).map((m) => m.id) }];
 
@@ -32,4 +32,24 @@ test("plan card without any budget says so instead of calling dishes over budget
   assert.doesNotMatch(html, /超出預算/);
   assert.match(html, /還沒有人填預算/);
   assert.doesNotMatch(html, /NaN|null/);
+});
+
+test("setHtmlKeepOpen re-applies open state of each details after re-render", () => {
+  const mk = (open) => ({ open });
+  let list = [mk(true), mk(false)];
+  const el = {
+    querySelectorAll: () => list,
+    set innerHTML(_) { list = [mk(false), mk(false)]; },
+  };
+  setHtmlKeepOpen(el, "<x>");
+  assert.deepEqual(list.map((d) => d.open), [true, false]);
+});
+
+test("app.js wiring: results keep details open, stale dates are filtered", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(src, /setHtmlKeepOpen\(\$\("results"\)/);
+  assert.match(src, /prefDates \|\| \[\]\)\.filter\(\(d\) => dates\.includes\(d\)\)/);
+  assert.match(src, /if \(!dates\.includes\(selDate\)\) selDate = ""/);
+  assert.match(src, /viewEarly \? "上方推薦與前五組只列 20:00 前入場的時段。"/);
 });

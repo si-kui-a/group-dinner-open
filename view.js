@@ -3,7 +3,13 @@
 import { rawLine, FLOOR_NAME } from "./core.js";
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-export const planName = (r) => `${r.floor === "1" ? "1F 舞廳" : "2F KTV"} • ${r.early ? "20:00 前入場" : "20:00 後入場"}`;
+// Results are re-rendered on every poll; keep each <details> as the user left it.
+export function setHtmlKeepOpen(el, html) {
+  const was = [...el.querySelectorAll("details")].map((d) => d.open);
+  el.innerHTML = html;
+  el.querySelectorAll("details").forEach((d, i) => { if (was[i]) d.open = true; });
+}
+export const planName =(r) => `${r.floor === "1" ? "1F 舞廳" : "2F KTV"} • ${r.early ? "20:00 前入場" : "20:00 後入場"}`;
 export const STATUS = { ok: ["st-ok", "符合區間"], near: ["st-near", "微超標"], over: ["st-over", "超標"], none: ["st-none", "無預算資料"] };
 export const top5Card = (p, i) => {
   const [cls, text] = STATUS[p.status];
