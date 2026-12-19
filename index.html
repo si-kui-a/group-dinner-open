@@ -35,15 +35,17 @@
 
   <section id="home" hidden>
     <h2>建立聚餐房間</h2>
-    <label>活動名稱 <input id="newTitle" maxlength="60" placeholder="例如：年後同學聚餐"></label>
-    <label>房間密碼（6 字以上，朋友進房要輸入）<input id="newPw" type="password" maxlength="72" autocomplete="new-password"></label>
-    <label>開始日期 <input id="newStart" type="date"></label>
-    <label>結束日期（最多 60 天）<input id="newEnd" type="date"></label>
-    <label>人數上限（2–100，含同行者）<input id="newMax" type="number" min="2" max="100" value="20"></label>
-    <label>收件期限（可留空，用你目前的時區）<input id="newDeadline" type="datetime-local"></label>
-    <button type="button" id="createBtn" class="chip">建立房間</button>
+    <div class="create-form">
+      <label class="frow"><span class="ftxt">活動名稱</span><input id="newTitle" maxlength="60" placeholder="例如：年後同學聚餐"></label>
+      <label class="frow"><span class="ftxt">房間密碼<small class="hint">6 字以上，朋友進房要輸入</small></span><input id="newPw" type="password" maxlength="72" autocomplete="new-password"></label>
+      <label class="frow"><span class="ftxt">開始日期</span><input id="newStart" type="date"></label>
+      <label class="frow"><span class="ftxt">結束日期<small class="hint">最多 60 天</small></span><input id="newEnd" type="date"></label>
+      <label class="frow"><span class="ftxt">人數上限<small class="hint">2–100，含同行者</small></span><input id="newMax" type="number" min="2" max="100" value="20"></label>
+      <label class="frow"><span class="ftxt">收件期限<small class="hint">可留空，用你目前的時區</small></span><input id="newDeadline" type="datetime-local"></label>
+      <button type="button" id="createBtn" class="chip create-btn">建立房間</button>
+    </div>
     <p id="homeNote" class="note" aria-live="polite"></p>
-    <p class="note">要加入朋友的房間，請直接開朋友給你的連結。</p>
+    <p class="note join-hint">要加入朋友的房間，請直接開朋友給你的連結。</p>
   </section>
 
   <section id="gate" hidden>
