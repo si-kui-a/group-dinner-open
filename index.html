@@ -31,7 +31,7 @@
     <p id="summary" class="summary" aria-live="polite">載入中…</p>
   </header>
   <p id="mode" class="note"></p>
-  <p id="banner" class="note" aria-live="polite"></p>
+  <p id="banner" class="note" role="status" aria-live="polite"></p>
 
   <section id="home" hidden>
     <h2>建立聚餐房間</h2>
@@ -47,9 +47,11 @@
     <div class="join-box">
       <h2>加入朋友的房間</h2>
       <p class="note join-hint">打開朋友給的連結就會直接進房；只有房間代碼也可以在這裡輸入。</p>
-      <label class="frow"><span class="ftxt">房間代碼<small class="hint">例如 ABCD-EF23-GH45</small></span><span class="pw-wrap"><input id="joinPw" type="password" maxlength="72" autocomplete="off"><button type="button" class="chip pw-toggle" data-pw-toggle="joinPw" aria-pressed="false">顯示代碼</button></span></label>
+      <label class="frow" for="joinPw"><span class="ftxt">房間代碼</span></label>
+      <div class="pw-wrap"><input id="joinPw" type="password" maxlength="72" autocomplete="off" placeholder="ABCD-EF23-GH45" aria-describedby="joinEg"><button type="button" class="chip pw-toggle" data-pw-toggle="joinPw" aria-pressed="false">顯示代碼</button></div>
+      <p id="joinEg" class="join-eg">例如 ABCD-EF23-GH45</p>
       <button type="button" id="joinBtn" class="chip">用代碼進入</button>
-      <p id="joinNote" class="note" aria-live="polite"></p>
+      <p id="joinNote" class="note" role="status" aria-live="polite"></p>
     </div>
   </section>
 
