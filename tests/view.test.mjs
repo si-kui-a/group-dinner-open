@@ -49,7 +49,7 @@ test("app.js wiring: results keep details open, stale dates are filtered", async
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(src, /setHtmlKeepOpen\(\$\("results"\)/);
-  assert.match(src, /prefDates \|\| \[\]\)\.filter\(\(d\) => dates\.includes\(d\)\)/);
+  assert.match(src, /new Set\(p\.prefDates \|\| \[\]\)\]\.filter\(\(d\) => dates\.includes\(d\)\)/);
   assert.match(src, /if \(!dates\.includes\(selDate\)\) selDate = ""/);
   assert.match(src, /viewEarly \? "上方推薦與前五組只列 20:00 前開始的時段，時間窗截在 20:00。"/);
 });
