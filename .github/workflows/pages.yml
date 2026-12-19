@@ -40,7 +40,7 @@ jobs:
       - name: Keep only the site files
         run: |
           mkdir _site
-          cp index.html app.js core.js store.js menu-data.js style.css llms.txt _site/
+          cp index.html app.js core.js store.js share.js qr.js menu-data.js style.css llms.txt _site/
           [ -f config.js ] && cp config.js _site/ || true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
