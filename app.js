@@ -2,6 +2,7 @@ import { MENU } from "./menu-data.js";
 import { EARLY_BEFORE, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, commonDays, plan, openDates, topSlots, topPlans, upcoming, ymd } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend } from "./store.js";
 import { roomDates } from "./core.js";
+import { renderShare } from "./share.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -349,13 +350,11 @@ async function create() {
     s.setAdminKey(r.admin_key);
     // The admin key is shown once; the host must keep this link, a lost key cannot be recovered.
     note.textContent = "";
-    const mk = (label, url) => { const p = document.createElement("p"); p.textContent = `${label}：${url}`; note.append(p); };
-    mk("給朋友的連結（另需告知密碼）", roomUrl(r.room));
-    mk("你的主辦者連結（請自己收好，遺失無法找回）", `${roomUrl(r.room)}&k=${r.admin_key}`);
-    const go = document.createElement("button");
-    go.type = "button"; go.className = "chip"; go.textContent = "我已存好，進入房間";
-    go.addEventListener("click", () => { location.hash = `#r=${r.room}`; });
-    note.append(go);
+    renderShare(note, {
+      friendUrl: roomUrl(r.room),
+      adminUrl: `${roomUrl(r.room)}&k=${r.admin_key}`,
+      onEnter: () => { location.hash = `#r=${r.room}`; },
+    });
   } catch (e) {
     note.textContent = errorText(e);
     $("createBtn").disabled = false;
