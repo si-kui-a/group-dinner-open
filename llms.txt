@@ -1,0 +1,6 @@
+# 聚餐統計小站（開源版）
+
+> 讓朋友填可出席日期、時段與想吃的菜，主辦者看統計與排出符合預算的方案；需知道房間連結與密碼，不對外收錄。
+
+- [說明](https://github.com/si-kui-a/group-dinner-open/blob/main/README.md): 使用方式、已知限制與授權（MIT）
+- [自架步驟](https://github.com/si-kui-a/group-dinner-open/blob/main/自架步驟.md): Supabase 與靜態主機設定
