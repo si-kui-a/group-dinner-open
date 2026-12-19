@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { MENU } from "../menu-data.js";
 import { CONFIG, CONFIG_NICK, localApi, onlineApi, createRoomSession, hasBackend } from "../store.js";
 import { roomDates } from "../core.js";
@@ -33,7 +34,7 @@ test("menu rows are well formed and ids unique", () => {
   }
 });
 
-test("a checkout without config.js runs in local mode, never against the placeholders", () => {
+test("a checkout without config.js runs in local mode, never against the placeholders", { skip: existsSync(new URL("../config.js", import.meta.url)) && "a local config.js is present" }, () => {
   assert.equal(hasBackend(), false);
   assert.equal(CONFIG.supabaseUrl, "");
 });
