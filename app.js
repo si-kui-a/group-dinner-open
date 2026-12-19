@@ -384,6 +384,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || ["submit", "createBtn", "gateBtn", "admSave"].includes(b.id)) return;
   if (b.dataset.scAct) return sc.action(b.dataset.scAct);
+  if (b.dataset.scMenu) return sc.setMenu(b.dataset.scMenu);
   if (b.dataset.del) {
     if (!confirm(`刪除「${b.dataset.del}」的回覆？此動作無法復原。`)) return;
     return store.adminDelete(b.dataset.del).then(poll, (err) => ($("admNote").textContent = errorText(err)));
