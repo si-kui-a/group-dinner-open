@@ -147,9 +147,9 @@ const planCard = ({ r, l }) => {
   return `<div class="card"><div class="card-head"><b class="pill-title">${planName(r)}</b><span class="meta">${r.n} 人・預算中位數 ${r.cap ?? "—"}/人・${r.earlyCount}／${r.n} 人接受 20:00 前入場</span></div>
     <table><tr><td>${esc(r.roomName)}（${r.n} 人）每小時 ${r.roomRate} × ${r.hours} 小時<small class="hint">${r.floor === "1" ? "1F 為開放座位，座位費最多計 3 小時" : r.early ? "2F 20:00 前入場，包廂只計 1 小時" : "2F 包廂最多計 3 小時，此處用大家「最長可待」的中位數"}</small></td><td></td><td class="num">${r.room}</td></tr>
     <tr><td>${head}<small class="hint">入場每人收一次；${r.creditable ? "可抵餐飲，不足仍收" : "不可抵餐飲"}；官方資料未載明滯留時長，以現場為準</small></td><td></td><td class="num">${r.head}</td></tr>
-    <tr><td>公關 ${r.hostessUnits} ${r.floor === "1" ? "× 10 分鐘（每 10 分鐘 260）" : "鐘（每鐘 1800）"}<small class="hint">${r.floor === "1" ? "1F 必點公關，最低節數暫以 6 節（1 小時）計，另加的 +1 為額外 10 分鐘；" : r.hostessUnits ? "" : "未加；"}舞廳原話：「公關一小時6節 1560的。加人頭費一人220元。可以抵餐，公關小姐一個小時1560元。人頭費220 可以抵餐。」最低節數官方尚未確認，6 節為預設值，以現場為準；人頭費可否抵餐的樓層亦未註明</small></td><td></td><td class="num">${r.hostess}</td></tr>${rows}${skipRows}${credit}</table>
+    <tr><td>公關 ${r.hostessUnits} ${r.floor === "1" ? "× 10 分鐘（每 10 分鐘 260）" : "鐘（每鐘 1800）"}<small class="hint">${r.floor === "1" ? "1F 必點公關，最低節數暫以 6 節（1 小時）計，另加的 +1 為額外 10 分鐘；" : r.hostessUnits ? "" : "未加；"}舞廳原話：「公關一小時6節 1560的。加人頭費一人220元。可以抵餐，公關小姐一個小時1560元。人頭費220 可以抵餐。」最低節數官方尚未確認，6 節為預設值，以現場為準；人頭費兩層樓皆依使用者確認視為可抵餐</small></td><td></td><td class="num">${r.hostess}</td></tr>${rows}${skipRows}${credit}</table>
     <div class="total"><span>合計 <b>${r.total}</b></span><span>每人 <b>${r.perPerson}</b></span>${saveTag}</div>
-    <p class="note">均攤：合計 ${r.total} ÷ ${r.n} 人，無條件進位${split ? `，多收 ${split} 元` : "，剛好整除"}；以上金額皆已含一成服務費${r.creditable ? "。2F 人頭費可抵餐飲，餐飲不足時仍收人頭費" : "。1F 人頭費不可抵餐飲"}</p>${over}${lateOnes}${skip}${alts}</div>`;
+    <p class="note">均攤：合計 ${r.total} ÷ ${r.n} 人，無條件進位${split ? `，多收 ${split} 元` : "，剛好整除"}；以上金額皆已含一成服務費${r.creditable ? "。人頭費可抵餐飲，餐飲不足時仍收人頭費" : "。人頭費不可抵餐飲"}</p>${over}${lateOnes}${skip}${alts}</div>`;
 };
 
 function renderResults() {
