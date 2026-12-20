@@ -1,5 +1,5 @@
 import { MENU } from "./menu-data.js";
-import { rawLine, FINISH_BY, EARLY_LABEL, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, offSummary, commonDays, plan, openDates, topSlots, topPlans, upcoming, ymd } from "./core.js";
+import { rawLine, FINISH_BY, EARLY_LABEL, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates, normalizePerson } from "./core.js";
 import { renderShare } from "./share.js";
@@ -175,7 +175,7 @@ function renderResults() {
   // No voters -> show a labelled example so the Top 5 area is never blank.
   const example = !named.length;
   const planPeople = example ? [{ nick: "範例", budget: 1500, hours: 3, early: true, floor: "2", dishes: MENU.slice(0, 3).map((m) => m.id) }] : named;
-  const plans5 = topPlans(planPeople, MENU, { ...cfg, hostess: top5Cfg.hostess }, 99).filter((p) => p.early === top5Cfg.early).slice(0, 5);
+  const plans5 = pickTop(topPlans(planPeople, MENU, { ...cfg, hostess: top5Cfg.hostess }, 99).filter((p) => p.early === top5Cfg.early), 5);
 
   const tally = {};
   named.forEach((p) => [...new Set(p.prefDates || [])].filter((d) => dates.includes(d)).forEach((d) => (tally[d] = (tally[d] || 0) + heads(p))));
