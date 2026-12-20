@@ -1,5 +1,5 @@
 import { MENU } from "./menu-data.js";
-import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
+import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, CLOSED_NOTE, visitDates, FOOD_FROM, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates, normalizePerson } from "./core.js";
 import { renderShare } from "./share.js";
@@ -35,6 +35,7 @@ let finalNick = localStorage.getItem(`gdo:final:${room}`) || "";
 let top5Cfg = { hostess: 0, mode: "late" }; // UI-only: Top 5 has its own copy of the toggles, computed apart from the plan cards
 let viewMode = "late"; // UI-only (never saved): "late" | "early" | "noon" — which entry the floor cards show
 const modeOf = (p) => (p.early ? "early" : p.noon ? "noon" : "late");
+let closedNote = ""; // set by load: shown when the room range includes dates the shop is fully booked
 let delay = 3000;
 const pastDeadline = () => !!info?.deadline && Date.now() + serverSkew > Date.parse(info.deadline);
 const locked = () => (!!finalNick && me.nick.trim() === finalNick) || pastDeadline();
@@ -64,7 +65,7 @@ function renderOffDate() {
     const blocked = !open.has(d);
     return `<button type="button" class="chip day" data-pick="${d}" data-mine="${mine(d)}" aria-pressed="${d === selDate}"${blocked ? ' style="opacity:.55" title="已有人不行"' : ""}>${+d.slice(5, 7)}/${+d.slice(8)}<small>${wd}</small></button>`;
   }).join("");
-  $("hiddenNote").textContent = dates.length ? "" : "可填寫的日期已全部過去，無法再標示不行的時間。";
+  $("hiddenNote").textContent = [dates.length ? "" : "可填寫的日期已全部過去，無法再標示不行的時間。", closedNote].filter(Boolean).join(" ");
   $("prefGrid").innerHTML = dates.filter((d) => open.has(d)).map((d) => {
     const wd = WEEKDAYS[new Date(d + "T00:00:00").getDay()];
     return `<button type="button" class="chip day" data-pref="${d}" aria-pressed="${!!me.prefDates?.includes(d)}">${+d.slice(5, 7)}/${+d.slice(8)}<small>${wd}</small></button>`;
@@ -202,7 +203,7 @@ function renderResults() {
       ${chip("公關 +1（2F 一鐘／1F 10 分鐘）", cfg.hostess > 0).replace("<button", '<button data-cfg="hostess"')}
       <span class="seg">${chip("原價（不限時間）", viewMode === "late").replace("<button", '<button data-view="late"')}${chip(`${EARLY_LABEL}（餐點半價）`, viewMode === "early").replace("<button", '<button data-view="early"')}${chip(NOON_LABEL, viewMode === "noon").replace("<button", '<button data-view="noon"')}</span>
     </div>
-    <p class="note-grey">半價只限餐點、須在 20:00 前吃完；2F 包廂只算 1 小時；${viewMode === "early" ? "上方推薦與前五組只列 20:00 前開始的時段，時間窗截在 20:00。" : viewMode === "noon" ? "13:00–18:00 進場免人頭費，但餐點不半價（官方未說明）。" : "目前檢視不限時間。"} 官方：18:00–20:00 進來餐點半價（原文是「進來」，是否須 20:00 前吃完待確認，本站先以吃完計）。</p>
+    <p class="note-grey">半價只限餐點、須在 20:00 前吃完；2F 包廂只算 1 小時；${viewMode === "early" ? "上方推薦與前五組只列 20:00 前開始的時段，時間窗截在 20:00。" : viewMode === "noon" ? "13:00–18:00 進場免人頭費，但餐點不半價（官方未說明），且 ${FOOD_FROM}:00 後才供餐。" : "目前檢視不限時間。"} 官方：18:00–20:00 進來餐點半價（原文是「進來」，是否須 20:00 前吃完待確認，本站先以吃完計）。</p>
     ${floorCards.length ? floorCards.map((x) => planCardOf(x)).join("") : '<p class="empty">尚無人填寫</p>'}
     <h3>符合預算中位數區間 Top 5${example ? "（範例試算：1 人・預算 1500）" : ""}</h3>
     <div class="chips">
@@ -243,7 +244,9 @@ const fmtTime = (iso) => new Date(iso).toLocaleString("zh-TW", { hour12: false }
 function applyInfo(r, rows) {
   info = r;
   serverSkew = Date.parse(r.now) - Date.now();
-  dates = upcoming(roomDates(r.date_start, r.date_end), ymd(new Date(Date.now() + serverSkew)));
+  const asked = upcoming(roomDates(r.date_start, r.date_end), ymd(new Date(Date.now() + serverSkew)));
+  dates = visitDates(asked);
+  closedNote = dates.length < asked.length ? CLOSED_NOTE : "";
   if (!dates.includes(selDate)) selDate = "";
   document.title = `${r.title}｜聚餐統計`;
   $("rangeText").textContent = `可填寫 ${md(r.date_start)}–${md(r.date_end)}`;
