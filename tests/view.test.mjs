@@ -114,3 +114,11 @@ test("top5Card folds dishes past 6, shows diff vs #1, marks credit, lines sum to
     if (p.credit) assert.match(top5Card(p, 0, plans), /credit-pill">−/);
   }
 });
+
+test("Top 5 date scenario: attendees come from attendeesOn and the date stays UI-only", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(src, /attendeesOn\(named, top5Cfg\.date\)/);
+  assert.match(src, /data-top-date/);
+  assert.doesNotMatch(src, /store\.save\([^)]*top5Cfg\.date/);
+});
