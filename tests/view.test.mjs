@@ -51,7 +51,7 @@ test("app.js wiring: results keep details open, stale dates are filtered", async
   assert.match(src, /setHtmlKeepOpen\(\$\("results"\)/);
   assert.match(src, /new Set\(p\.prefDates \|\| \[\]\)\]\.filter\(\(d\) => dates\.includes\(d\)\)/);
   assert.match(src, /if \(!dates\.includes\(selDate\)\) selDate = ""/);
-  assert.match(src, /viewMode === "early" \? "上方推薦與前五組只列 20:00 前開始的時段，時間窗截在 20:00。"/);
+  assert.match(src, /viewMode === "early" \? "只列 20:00 前開始的時段/);
 });
 
 test("validNick drops empty names and a bare 0", () => {
@@ -68,6 +68,20 @@ test("runner-up combos are collapsed with a diff pill row and a full-menu toggle
   assert.match(html, /差異/);
   assert.doesNotMatch(html, /<details class="dish-fold" open/);
   assert.equal((html.match(/<span class="tag">/g) || []).length, 6 + 8);
+});
+
+test("planCard: 1F shows open table (no room fee) unless KTV room is on", () => {
+  const base = { floor: "1", early: false, n: 2, cap: 500, earlyCount: 2, hours: 3, roomRate: 600, roomName: "1F KTV 包廂", roomRaw: 0, headRaw: 0, hostessRaw: 0, hostessUnits: 0, fee: 0, credit: 0, total: 200, perPerson: 100, picked: [], skipped: [], voted: [], itemsSum: 0, head: 0, combos: [] };
+  assert.match(planCard({ r: { ...base, ktv: false }, l: null }, false), /開放桌（2 人）不收包廂費/);
+  assert.doesNotMatch(planCard({ r: { ...base, ktv: true, roomRaw: 1800 }, l: null }, false), /不收包廂費/);
+});
+
+test("app.js wiring: 1F KTV toggle is UI-only and reaches both plan sources", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(src, /ktv: ktv1/);
+  assert.match(src, /ktv: top5Cfg\.ktv/);
+  assert.doesNotMatch(src, /store\.save\([^)]*ktv/);
 });
 
 test("app.js wiring: stored rows pass through normalizePerson", async () => {
