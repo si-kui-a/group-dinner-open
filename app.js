@@ -1,5 +1,5 @@
 import { MENU } from "./menu-data.js";
-import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, CLOSED_NOTE, visitDates, FOOD_FROM, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
+import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, FOOD_FROM, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates, normalizePerson } from "./core.js";
 import { renderShare } from "./share.js";
@@ -32,10 +32,10 @@ let serverSkew = 0; // server now minus client now, so the deadline never depend
 let savedNick = localStorage.getItem(`gdo:me:${room}`) || "";
 // Set only after the final submit succeeded; this nick can no longer be edited from this browser.
 let finalNick = localStorage.getItem(`gdo:final:${room}`) || "";
-let top5Cfg = { hostess: 0, mode: "late" }; // UI-only: Top 5 has its own copy of the toggles, computed apart from the plan cards
+let top5Cfg = { hostess: 0, ktv: false, mode: "late" }; // UI-only: Top 5 has its own copy of the toggles, computed apart from the plan cards
+let ktv1 = false; // UI-only (not saved: the server only stores hours/early/hostess): add the 1F KTV room fee
 let viewMode = "late"; // UI-only (never saved): "late" | "early" | "noon" — which entry the floor cards show
 const modeOf = (p) => (p.early ? "early" : p.noon ? "noon" : "late");
-let closedNote = ""; // set by load: shown when the room range includes dates the shop is fully booked
 let delay = 3000;
 const pastDeadline = () => !!info?.deadline && Date.now() + serverSkew > Date.parse(info.deadline);
 const locked = () => (!!finalNick && me.nick.trim() === finalNick) || pastDeadline();
@@ -65,7 +65,7 @@ function renderOffDate() {
     const blocked = !open.has(d);
     return `<button type="button" class="chip day" data-pick="${d}" data-mine="${mine(d)}" aria-pressed="${d === selDate}"${blocked ? ' style="opacity:.55" title="已有人不行"' : ""}>${+d.slice(5, 7)}/${+d.slice(8)}<small>${wd}</small></button>`;
   }).join("");
-  $("hiddenNote").textContent = [dates.length ? "" : "可填寫的日期已全部過去，無法再標示不行的時間。", closedNote].filter(Boolean).join(" ");
+  $("hiddenNote").textContent = dates.length ? "" : "可填寫的日期已全部過去，無法再標示不行的時間。";
   $("prefGrid").innerHTML = dates.filter((d) => open.has(d)).map((d) => {
     const wd = WEEKDAYS[new Date(d + "T00:00:00").getDay()];
     return `<button type="button" class="chip day" data-pref="${d}" aria-pressed="${!!me.prefDates?.includes(d)}">${+d.slice(5, 7)}/${+d.slice(8)}<small>${wd}</small></button>`;
@@ -167,7 +167,7 @@ function renderResults() {
     }).join("")
     : "";
   const floorCards = ["2", "1"]
-    .map((f) => ({ r: plan(f, named, MENU, { ...cfg, early: viewMode === "early", noon: viewMode === "noon" }), l: plan(f, named, MENU, { ...cfg, early: false }) }))
+    .map((f) => ({ r: plan(f, named, MENU, { ...cfg, ktv: ktv1, early: viewMode === "early", noon: viewMode === "noon" }), l: plan(f, named, MENU, { ...cfg, ktv: ktv1, early: false }) }))
     .filter((x) => x.r)
     .sort((a, b) => a.r.perPerson - b.r.perPerson);
   const earlyN = named.reduce((s, p) => s + (p.early ? heads(p) : 0), 0);
@@ -177,7 +177,7 @@ function renderResults() {
   // No voters -> show a labelled example so the Top 5 area is never blank.
   const example = !named.length;
   const planPeople = example ? [{ nick: "範例", budget: 1500, hours: 3, early: true, floor: "2", dishes: MENU.slice(0, 3).map((m) => m.id) }] : named;
-  const plans5 = pickTop(topPlans(planPeople, MENU, { ...cfg, hostess: top5Cfg.hostess }, 99).filter((p) => modeOf(p) === top5Cfg.mode), 5);
+  const plans5 = pickTop(topPlans(planPeople, MENU, { ...cfg, hostess: top5Cfg.hostess, ktv: top5Cfg.ktv }, 99).filter((p) => modeOf(p) === top5Cfg.mode), 5);
 
   const tally = {};
   named.forEach((p) => [...new Set(p.prefDates || [])].filter((d) => dates.includes(d)).forEach((d) => (tally[d] = (tally[d] || 0) + heads(p))));
@@ -201,13 +201,15 @@ function renderResults() {
     ${recommend}
     <div class="chips">
       ${chip("公關 +1（2F 一鐘／1F 10 分鐘）", cfg.hostess > 0).replace("<button", '<button data-cfg="hostess"')}
+      ${chip("1F 加 KTV 包廂", ktv1).replace("<button", '<button data-view-ktv="1"')}
       <span class="seg">${chip("原價（不限時間）", viewMode === "late").replace("<button", '<button data-view="late"')}${chip(`${EARLY_LABEL}（餐點半價）`, viewMode === "early").replace("<button", '<button data-view="early"')}${chip(NOON_LABEL, viewMode === "noon").replace("<button", '<button data-view="noon"')}</span>
     </div>
-    <p class="note-grey">${viewMode === "early" ? "只列 20:00 前開始的時段，半價限餐點、須 20:00 前吃完。" : viewMode === "noon" ? "餐點不半價（官方未說明），${FOOD_FROM}:00 後才供餐。" : "不限時間，無半價。"}</p>
+    <p class="note-grey">${viewMode === "early" ? "只列 20:00 前開始的時段，半價限餐點、須 20:00 前吃完。" : viewMode === "noon" ? `餐點不半價（官方未說明），${FOOD_FROM}:00 後才供餐。` : "不限時間，無半價。"}</p>
     ${floorCards.length ? floorCards.map((x) => planCardOf(x)).join("") : '<p class="empty">尚無人填寫</p>'}
     <h3>符合預算中位數區間 Top 5${example ? "（範例試算：1 人・預算 1500）" : ""}</h3>
     <div class="chips">
       ${chip("公關 +1（2F 一鐘／1F 10 分鐘）", top5Cfg.hostess > 0).replace("<button", '<button data-top="hostess"')}
+      ${chip("1F 加 KTV 包廂", top5Cfg.ktv).replace("<button", '<button data-top="ktv"')}
       <span class="seg">${chip("原價（不限時間）", top5Cfg.mode === "late").replace("<button", '<button data-top="late"')}${chip(`${EARLY_LABEL}（餐點半價）`, top5Cfg.mode === "early").replace("<button", '<button data-top="early"')}${chip(NOON_LABEL, top5Cfg.mode === "noon").replace("<button", '<button data-top="noon"')}</span>
     </div>
     <p class="note-grey">這組設定只影響本區 Top 5，與上方方案各自計算；每組右上角標示是否落在預算中位數區間。</p>
@@ -244,9 +246,7 @@ const fmtTime = (iso) => new Date(iso).toLocaleString("zh-TW", { hour12: false }
 function applyInfo(r, rows) {
   info = r;
   serverSkew = Date.parse(r.now) - Date.now();
-  const asked = upcoming(roomDates(r.date_start, r.date_end), ymd(new Date(Date.now() + serverSkew)));
-  dates = visitDates(asked);
-  closedNote = dates.length < asked.length ? CLOSED_NOTE : "";
+  dates = upcoming(roomDates(r.date_start, r.date_end), ymd(new Date(Date.now() + serverSkew)));
   if (!dates.includes(selDate)) selDate = "";
   document.title = `${r.title}｜聚餐統計`;
   $("rangeText").textContent = `可填寫 ${md(r.date_start)}–${md(r.date_end)}`;
@@ -405,7 +405,12 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.top) {
     if (b.dataset.top === "hostess") top5Cfg.hostess = top5Cfg.hostess > 0 ? 0 : 1;
+    else if (b.dataset.top === "ktv") top5Cfg.ktv = !top5Cfg.ktv;
     else top5Cfg.mode = b.dataset.top;
+    return renderResults();
+  }
+  if (b.dataset.viewKtv) {
+    ktv1 = !ktv1;
     return renderResults();
   }
   if (b.dataset.view) {
