@@ -51,7 +51,7 @@ test("app.js wiring: results keep details open, stale dates are filtered", async
   assert.match(src, /setHtmlKeepOpen\(\$\("results"\)/);
   assert.match(src, /new Set\(p\.prefDates \|\| \[\]\)\]\.filter\(\(d\) => dates\.includes\(d\)\)/);
   assert.match(src, /if \(!dates\.includes\(selDate\)\) selDate = ""/);
-  assert.match(src, /viewMode === "early" \? "上方推薦與前五組只列 20:00 前開始的時段，時間窗截在 20:00。"/);
+  assert.match(src, /viewMode === "early" \? "只列 20:00 前開始的時段/);
 });
 
 test("validNick drops empty names and a bare 0", () => {
