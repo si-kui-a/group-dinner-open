@@ -1,5 +1,5 @@
 import { MENU } from "./menu-data.js";
-import { rawLine, FINISH_BY, EARLY_LABEL, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
+import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates, normalizePerson } from "./core.js";
 import { renderShare } from "./share.js";
@@ -32,8 +32,9 @@ let serverSkew = 0; // server now minus client now, so the deadline never depend
 let savedNick = localStorage.getItem(`gdo:me:${room}`) || "";
 // Set only after the final submit succeeded; this nick can no longer be edited from this browser.
 let finalNick = localStorage.getItem(`gdo:final:${room}`) || "";
-let top5Cfg = { hostess: 0, early: false }; // UI-only: Top 5 has its own copy of the toggles, computed apart from the plan cards
-let viewEarly = false; // UI-only (never saved): which 20:00 slot the floor cards show
+let top5Cfg = { hostess: 0, mode: "late" }; // UI-only: Top 5 has its own copy of the toggles, computed apart from the plan cards
+let viewMode = "late"; // UI-only (never saved): "late" | "early" | "noon" — which entry the floor cards show
+const modeOf = (p) => (p.early ? "early" : p.noon ? "noon" : "late");
 let delay = 3000;
 const pastDeadline = () => !!info?.deadline && Date.now() + serverSkew > Date.parse(info.deadline);
 const locked = () => (!!finalNick && me.nick.trim() === finalNick) || pastDeadline();
@@ -118,7 +119,7 @@ const roster = () => {
   return mine ? [...others, { ...me, nick: mine }] : others;
 };
 
-const sc = createShare({ STATUS, FLOOR_NAME, EARLY_LABEL });
+const sc = createShare({ STATUS, FLOOR_NAME, EARLY_LABEL, NOON_LABEL });
 const share = sc.share;
 
 // Pre-submit reminder: unmarked days count as available, which people often read the other way round.
@@ -147,10 +148,10 @@ function renderResults() {
 
   const stay = stayHours(named);
   const when = (x) => {
-    const w = slotWindow(x.slot, stay, rows.find((r) => r.date === x.date), viewEarly ? FINISH_BY : Infinity);
+    const w = slotWindow(x.slot, stay, rows.find((r) => r.date === x.date), viewMode === "early" ? FINISH_BY : Infinity);
     return `${+x.date.slice(5, 7)}/${+x.date.slice(8)}（週${WEEKDAYS[new Date(x.date + "T00:00:00").getDay()]}）${clock(w.start)}–${clock(w.end)}`;
   };
-  const slots5 = named.length ? topSlots(rows, named, 5, viewEarly ? FINISH_BY : Infinity) : [];
+  const slots5 = named.length ? topSlots(rows, named, 5, viewMode === "early" ? FINISH_BY : Infinity) : [];
   const who = (nick) => esc(nick) + (heads(named.find((p) => p.nick === nick) || {}) > 1 ? `＋${heads(named.find((p) => p.nick === nick)) - 1}` : "");
   const lateNote = (x) => (x.notEarly.length ? `・<span class="tag">無法在 20:00 前完食 ${x.notEarly.reduce((s, n) => s + heads(named.find((p) => p.nick === n)), 0)} 人</span>：${x.notEarly.filter(validNick).map(who).join("、")}` : "");
   const recommend = slots5.length ? `<p class="recommend">推薦：<b>${when(slots5[0])}</b>（可待時長中位數 ${stay} 小時）；${slots5[0].blocked.length ? `${slots5[0].lostHeads} 人不行：${slots5[0].blocked.filter(validNick).map(who).join("、")}` : "全員可"}${lateNote(slots5[0])}</p>` : "";
@@ -165,7 +166,7 @@ function renderResults() {
     }).join("")
     : "";
   const floorCards = ["2", "1"]
-    .map((f) => ({ r: plan(f, named, MENU, { ...cfg, early: viewEarly }), l: plan(f, named, MENU, { ...cfg, early: false }) }))
+    .map((f) => ({ r: plan(f, named, MENU, { ...cfg, early: viewMode === "early", noon: viewMode === "noon" }), l: plan(f, named, MENU, { ...cfg, early: false }) }))
     .filter((x) => x.r)
     .sort((a, b) => a.r.perPerson - b.r.perPerson);
   const earlyN = named.reduce((s, p) => s + (p.early ? heads(p) : 0), 0);
@@ -175,7 +176,7 @@ function renderResults() {
   // No voters -> show a labelled example so the Top 5 area is never blank.
   const example = !named.length;
   const planPeople = example ? [{ nick: "範例", budget: 1500, hours: 3, early: true, floor: "2", dishes: MENU.slice(0, 3).map((m) => m.id) }] : named;
-  const plans5 = pickTop(topPlans(planPeople, MENU, { ...cfg, hostess: top5Cfg.hostess }, 99).filter((p) => p.early === top5Cfg.early), 5);
+  const plans5 = pickTop(topPlans(planPeople, MENU, { ...cfg, hostess: top5Cfg.hostess }, 99).filter((p) => modeOf(p) === top5Cfg.mode), 5);
 
   const tally = {};
   named.forEach((p) => [...new Set(p.prefDates || [])].filter((d) => dates.includes(d)).forEach((d) => (tally[d] = (tally[d] || 0) + heads(p))));
@@ -199,14 +200,14 @@ function renderResults() {
     ${recommend}
     <div class="chips">
       ${chip("公關 +1（2F 一鐘／1F 10 分鐘）", cfg.hostess > 0).replace("<button", '<button data-cfg="hostess"')}
-      <span class="seg">${chip("原價（不限時間）", !viewEarly).replace("<button", '<button data-view="late"')}${chip(`${EARLY_LABEL}（餐點半價）`, viewEarly).replace("<button", '<button data-view="early"')}</span>
+      <span class="seg">${chip("原價（不限時間）", viewMode === "late").replace("<button", '<button data-view="late"')}${chip(`${EARLY_LABEL}（餐點半價）`, viewMode === "early").replace("<button", '<button data-view="early"')}${chip(NOON_LABEL, viewMode === "noon").replace("<button", '<button data-view="noon"')}</span>
     </div>
-    <p class="note-grey">半價只限餐點、須在 20:00 前吃完；2F 包廂只算 1 小時；${viewEarly ? "上方推薦與前五組只列 20:00 前開始的時段，時間窗截在 20:00。" : "目前檢視不限時間。"}</p>
-    ${floorCards.length ? floorCards.map((x) => planCardOf(x, viewEarly)).join("") : '<p class="empty">尚無人填寫</p>'}
+    <p class="note-grey">半價只限餐點、須在 20:00 前吃完；2F 包廂只算 1 小時；${viewMode === "early" ? "上方推薦與前五組只列 20:00 前開始的時段，時間窗截在 20:00。" : viewMode === "noon" ? "13:00–18:00 進場免人頭費，但餐點不半價（官方未說明）。" : "目前檢視不限時間。"} 官方：18:00–20:00 進來餐點半價（原文是「進來」，是否須 20:00 前吃完待確認，本站先以吃完計）。</p>
+    ${floorCards.length ? floorCards.map((x) => planCardOf(x)).join("") : '<p class="empty">尚無人填寫</p>'}
     <h3>符合預算中位數區間 Top 5${example ? "（範例試算：1 人・預算 1500）" : ""}</h3>
     <div class="chips">
       ${chip("公關 +1（2F 一鐘／1F 10 分鐘）", top5Cfg.hostess > 0).replace("<button", '<button data-top="hostess"')}
-      <span class="seg">${chip("原價（不限時間）", !top5Cfg.early).replace("<button", '<button data-top="late"')}${chip(`${EARLY_LABEL}（餐點半價）`, top5Cfg.early).replace("<button", '<button data-top="early"')}</span>
+      <span class="seg">${chip("原價（不限時間）", top5Cfg.mode === "late").replace("<button", '<button data-top="late"')}${chip(`${EARLY_LABEL}（餐點半價）`, top5Cfg.mode === "early").replace("<button", '<button data-top="early"')}${chip(NOON_LABEL, top5Cfg.mode === "noon").replace("<button", '<button data-top="noon"')}</span>
     </div>
     <p class="note-grey">這組設定只影響本區 Top 5，與上方方案各自計算；每組右上角標示是否落在預算中位數區間。</p>
     ${!plans5.length ? '<p class="note-grey">此設定下沒有可列的組合（例如沒有人接受 20:00 前完食）。</p>' : ""}
@@ -401,11 +402,11 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.top) {
     if (b.dataset.top === "hostess") top5Cfg.hostess = top5Cfg.hostess > 0 ? 0 : 1;
-    else top5Cfg.early = b.dataset.top === "early";
+    else top5Cfg.mode = b.dataset.top;
     return renderResults();
   }
   if (b.dataset.view) {
-    viewEarly = b.dataset.view === "early";
+    viewMode = b.dataset.view;
     return renderResults();
   }
   if (b.dataset.cfg === "hostess") {
