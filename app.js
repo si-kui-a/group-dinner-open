@@ -1,9 +1,9 @@
 import { MENU } from "./menu-data.js";
-import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, FOOD_FROM, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, attendeesOn, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
+import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, FOOD_FROM, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, attendeesOn, dayOffGroups, offSummary, commonDays, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates, normalizePerson, budgetLow } from "./core.js";
 import { renderShare } from "./share.js";
-import { esc, planName, STATUS, top5Card, planCard as planCardOf, setHtmlKeepOpen, validNick } from "./view.js";
+import { calendarHtml, calendarDetail, esc, planName, STATUS, top5Card, planCard as planCardOf, setHtmlKeepOpen, validNick } from "./view.js";
 import { createShare } from "./share-card.js";
 import { mountScrollFab } from "./scroll-fab.js";
 
@@ -41,6 +41,8 @@ let savedNick = localStorage.getItem(`gdo:me:${room}`) || "";
 let finalNick = localStorage.getItem(`gdo:final:${room}`) || "";
 let top5Cfg = { hostess: null, ktv: false, mode: "late", heads: 0 }; // UI-only: Top 5 has its own copy of the toggles, computed apart from the plan cards
 let ktv1 = false; // UI-only (not saved: the server only stores hours/early/hostess): add the 1F KTV room fee
+let slotsView = "list"; // UI-only: "list" (top 5) | "cal" (whole-period calendar)
+let calPick = ""; // UI-only: date picked in the calendar
 let viewMode = "late"; // UI-only (never saved): "late" | "early" | "noon" — which entry the floor cards show
 const modeOf = (p) => (p.early ? "early" : p.noon ? "noon" : "late");
 let delay = 3000;
@@ -224,7 +226,10 @@ function renderResults() {
     <h3>樓層票數</h3>
     <div class="chips"><span class="tag">1F 舞廳 <b>${votes[1]}</b></span><span class="tag">2F KTV <b>${votes[2]}</b></span><span class="tag">都可以 <b>${votes.any}</b></span><span class="tag">接受${EARLY_LABEL} <b>${earlyN}／${total}</b></span>${askN ? `<span class="tag">請代問角色扮演 <b>${askN}</b></span>` : ""}</div>
     <h3>前五組日期與時段</h3>
-    ${top5 ? `<ul class="slots">${top5}</ul>` : '<p class="empty">尚無資料</p>'}
+    <span class="seg cap" role="group" aria-label="顯示方式">${chip("前五組", slotsView === "list").replace("<button", '<button data-slots-view="list"')}${chip("日曆（全期間）", slotsView === "cal").replace("<button", '<button data-slots-view="cal"')}</span>
+    ${slotsView === "cal"
+    ? (named.length ? calendarHtml(dates, (d) => dayOffGroups(named.filter((p) => validNick(p.nick)), d), calPick) + calendarDetail(calPick, dayOffGroups(named.filter((p) => validNick(p.nick)), calPick), who) : '<p class="empty">尚無資料</p>')
+    : top5 ? `<ul class="slots">${top5}</ul>` : '<p class="empty">尚無資料</p>'}
     <details class="fold"><summary>最多人選的餐點／酒水</summary>
     <div class="chips">${topDishes.length ? topDishes.map((m) => `<span class="tag heat${dishVotes[m.id] / dishVotes[topDishes[0].id] > 0.75 ? " hot" : ""}" style="--v:${dishVotes[m.id] / dishVotes[topDishes[0].id]}">${esc(m.name)} ♡ <b>${dishVotes[m.id]}</b></span>`).join("") : '<span class="empty">尚無資料</span>'}</div></details>
     <h3>方案（1F、2F 全列，依全體 ${total} 人計算）</h3>
@@ -439,6 +444,14 @@ document.addEventListener("click", (e) => {
     if (b.dataset.top === "hostess") top5Cfg.hostess = top5Cfg.hostess === 0 ? null : 0;
     else if (b.dataset.top === "ktv") top5Cfg.ktv = !top5Cfg.ktv;
     else top5Cfg.mode = b.dataset.top;
+    return renderResults();
+  }
+  if (b.dataset.slotsView) {
+    slotsView = b.dataset.slotsView;
+    return renderResults();
+  }
+  if (b.dataset.cal) {
+    calPick = calPick === b.dataset.cal ? "" : b.dataset.cal;
     return renderResults();
   }
   if (b.dataset.viewKtv) {
