@@ -139,3 +139,18 @@ test("jump bar scrolls in place: the URL hash carries the room, so a #section li
   const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(src, /\.jump-bar"\)\?\.addEventListener\("click"[\s\S]{0,200}e\.preventDefault\(\)/);
 });
+
+test("top5Card shows 'N 道（目標 K）' only when a dish-count target is set", () => {
+  const ppl = [{ nick: "a", floor: "2", budget: 6000, dishes: ["F-ro"], offDates: {}, offWeek: {} }];
+  const withK = topPlans(ppl, MENU, { hours: 3, hostess: 0, dishes: 2 }, 99)[0];
+  assert.match(top5Card(withK, 0), /目標 2）/);
+  const noK = topPlans(ppl, MENU, { hours: 3, hostess: 0 }, 99)[0];
+  assert.doesNotMatch(top5Card(noK, 0), /目標/);
+});
+
+test("app wires the Top 5 dish-count input to topPlans", () => {
+  const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(src, /id="top5Dishes"/);
+  assert.match(src, /dishes: top5Cfg\.dishes/);
+  assert.match(src, /top5Cfg\.dishes\s*=/);
+});
