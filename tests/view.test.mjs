@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { MENU } from "../menu-data.js";
 import { topPlans } from "../core.js";
 import { top5Card, esc, planCard, setHtmlKeepOpen, validNick } from "../view.js";
@@ -68,6 +69,16 @@ test("runner-up combos are collapsed with a diff pill row and a full-menu toggle
   assert.match(html, /差異/);
   assert.doesNotMatch(html, /<details class="dish-fold" open/);
   assert.equal((html.match(/<span class="tag">/g) || []).length, 6 + 8);
+  // PR3: runner-ups sit inside one summary line that already shows each per-person figure
+  assert.match(html, /<details class="combo-fold"><summary>其他高票組合（1 組[^<]*<small>第 2 組每人 150<\/small>/);
+});
+
+test("top5Card marks 0-yuan fee rows so mobile CSS can hide them; real fees stay visible", () => {
+  const p = topPlans(people, MENU, { hostess: 0 }, 5).find((x) => x.floor === "2");
+  const html = top5Card(p, 0);
+  assert.match(html, /<tr class="zero"><td>公關/);
+  assert.doesNotMatch(html, /<tr class="zero"><td>餐點/);
+  assert.match(readFileSync(new URL("../style.css", import.meta.url), "utf8"), /top-card tr\.zero \{ display: none; \}/);
 });
 
 test("planCard: 1F shows open table (no room fee) unless KTV room is on", () => {
@@ -122,4 +133,9 @@ test("Top 5 typed headcount: a number input feeds plan heads and stays UI-only",
   assert.match(src, /heads: typedN/);
   assert.doesNotMatch(src, /data-top-date/);
   assert.doesNotMatch(src, /store\.save\([^)]*top5Cfg\.heads/);
+});
+
+test("jump bar scrolls in place: the URL hash carries the room, so a #section link would reload the app", () => {
+  const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(src, /\.jump-bar"\)\?\.addEventListener\("click"[\s\S]{0,200}e\.preventDefault\(\)/);
 });
