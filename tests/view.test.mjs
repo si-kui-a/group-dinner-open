@@ -55,8 +55,8 @@ test("app.js wiring: results keep details open, stale dates are filtered", async
   assert.match(src, /viewMode === "early" \? "只列 20:00 前開始的時段/);
 });
 
-test("validNick drops empty names and a bare 0", () => {
-  assert.deepEqual(["", " ", "0", null, "小明", "A0"].filter(validNick), ["小明", "A0"]);
+test("validNick drops empty names but keeps 0", () => {
+  assert.deepEqual(["", " ", "0", null, "小明", "A0"].filter(validNick), ["0", "小明", "A0"]);
 });
 
 test("runner-up combos are collapsed with a diff pill row and a full-menu toggle", () => {
