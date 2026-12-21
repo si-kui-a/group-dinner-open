@@ -22,6 +22,13 @@ if (room && (params.get("k") || params.get("g"))) {
   history.replaceState(null, "", `${location.pathname}${location.search}#r=${room}`);
 }
 window.addEventListener("hashchange", () => location.reload());
+// The hash carries the room id, so the jump bar must scroll in place instead of navigating to "#section".
+document.querySelector(".jump-bar")?.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href^='#']");
+  if (!a) return;
+  e.preventDefault();
+  document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 const show = (...ids) => ["home", "gate", "admin", "survey"].forEach((id) => ($(id).hidden = !ids.includes(id)));
 
 const me = { nick: "", extra: 0, askCosplay: false, floor: null, budget: null, early: false, hours: CAP_HOURS, dishes: [], offDates: {}, offWeek: {}, prefDates: [] };
