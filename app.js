@@ -241,6 +241,9 @@ function renderNow() {
   const dayPeople = scopeGroup ? planPeople.filter((p) => scopeGroup.nicks.includes(p.nick)) : planPeople;
   const modeFits = (m) => !scopeGroup || m === "late" || scopeGroup.slots.includes("noon") || (m === "early" && scopeGroup.slots.includes("early"));
   const typedN = !example && top5Cfg.heads > 0 ? top5Cfg.heads : 0;
+  // One source of truth for the head count: the typed override, else the audience's own count. Typing the default itself is not an override.
+  const defHeads = scopeGroup ? scopeGroup.heads : total;
+  const isCustom = typedN > 0 && typedN !== defHeads;
   const plans5 = !dayPeople.length || !modeFits(top5Cfg.mode) ? [] : pickTop(topPlans(dayPeople, MENU, { ...cfg, hostess: top5Cfg.hostess, ktv: top5Cfg.ktv, heads: typedN, dishes: top5Cfg.dishes }, 99).filter((p) => modeOf(p) === top5Cfg.mode), 5);
   const scopeName = scopeGroup ? ` · ${["第一組", "第二組"][scopeIdx]}（${scopeGroup.heads} 人）` : "";
 
@@ -290,8 +293,8 @@ function renderNow() {
     <h3>符合預算中位數區間 Top 5${example ? "（範例試算：1 人・預算 1500）" : ""}${scopeName}</h3>
     ${split && split.groups.length ? `<span class="seg cap" role="group" aria-label="Top 5 對象">${chip(`全員（${total} 人）`, !scopeGroup, 'data-scope="all"')}${chip(`第一組（${split.groups[0].heads} 人）`, scopeIdx === 0, 'data-scope="A"')}${chip(`第二組（${split.groups[1].heads} 人）`, scopeIdx === 1, 'data-scope="B"')}</span>` : ""}
     <div class="chips plan-filter">${modeChips({ hostess: top5Cfg.hostess !== 0, ktv: top5Cfg.ktv, mode: top5Cfg.mode }, { hostess: 'data-top="hostess"', ktv: 'data-top="ktv"', mode: (m) => `data-top="${m}"` })}</div>
-    ${example ? "" : `<div class="top5-ctl"><label class="num-field"><span>試算人數</span> <input type="number" id="top5Heads" min="1" max="99" inputmode="numeric" placeholder="${scopeGroup ? scopeGroup.heads : total}" value="${typedN || ""}"> <span>人</span><small>留空＝${scopeGroup ? `這一組 ${scopeGroup.heads}` : `全員 ${total}`} 人</small></label><label class="num-field"><span>目標餐點數</span> <input type="number" id="top5Dishes" min="1" max="99" inputmode="numeric" placeholder="不限" value="${top5Cfg.dishes || ""}"> <span>道</span><small>留空＝不限；票數不足時依同一套加權補菜</small></label></div>${prefDays.length && !scopeGroup ? `<p class="note-grey">各日期可成行：${prefDays.map((d) => `${md(d)} ${headCount(attendeesOn(named, d))} 人`).join("、")}</p>` : ""}`}
-    <p class="note-grey">這組設定只影響本區 Top 5，與上方方案各自計算；每組右上角標示是否落在預算中位數區間。</p>
+    ${example ? "" : `<div class="top5-ctl"><label class="num-field"><span>試算人數</span> <input type="number" id="top5Heads" min="1" max="99" inputmode="numeric" placeholder="${defHeads}" value="${typedN || ""}"> <span>人</span>${isCustom ? `<em class="badge-custom">已自訂</em><button type="button" class="chip" data-top5-reset="1">重設為 ${defHeads} 人</button>` : ""}<small>預設帶入${scopeGroup ? ["第一組", "第二組"][scopeIdx] : "全員"}（${defHeads} 人）；輸入數字可臨時覆寫</small></label><label class="num-field"><span>目標餐點數</span> <input type="number" id="top5Dishes" min="1" max="99" inputmode="numeric" placeholder="不限" value="${top5Cfg.dishes || ""}"> <span>道</span><small>留空為不限；票數不足時依同套加權補菜</small></label></div>${prefDays.length && !scopeGroup ? `<p class="note-grey">各日期可成行：${prefDays.map((d) => `${md(d)} ${headCount(attendeesOn(named, d))} 人`).join("、")}</p>` : ""}`}
+    <p class="note-grey"><span title="每組右上角標示是否落在預算中位數區間。">僅影響本區 Top 5 排序與試算，不改動上方方案與分組原始設定。</span></p>
     ${!modeFits(top5Cfg.mode) ? '<p class="note-grey">這一組的共同時段進不了這個時間模式，請改選「原價」或別的模式。</p>' : !plans5.length ? '<p class="note-grey">此設定下沒有可列的組合（例如沒有人接受 20:00 前完食）。</p>' : ""}
     ${!example && !plans5.some((p) => p.hits) ? '<p class="note-grey">還沒有人選餐點，以下為固定費用試算。</p>' : ""}
     <div class="top5">${plans5.map(top5Card).join("")}</div>
@@ -500,7 +503,11 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.scope) {
     top5Scope = b.dataset.scope;
-    top5Cfg.heads = 0; // a typed head count belongs to one audience; the placeholder shows the new default
+    // A typed override survives a scope switch (shown as 已自訂 + a reset button); without one the count just follows the new audience.
+    return scheduleRender();
+  }
+  if (b.dataset.top5Reset) {
+    top5Cfg.heads = 0;
     return scheduleRender();
   }
   if (b.dataset.xtra) {
