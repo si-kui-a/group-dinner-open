@@ -195,8 +195,11 @@ export function qrMatrix(text) {
   return mod;
 }
 
+// Deliberately darker than any palette blue: scanners need high contrast, so this is not a style.css token.
+export const QR_DARK = "#2f5d8a";
+
 /** Draws the matrix on a canvas: white background, 4-module quiet zone, dark-blue modules. */
-export function drawQr(canvas, matrix, { scale = 6, dark = "#2F5D8A", light = "#FFFFFF" } = {}) {
+export function drawQr(canvas, matrix, { scale = 6, dark = QR_DARK, light = "#ffffff" } = {}) {
   const quiet = 4, n = matrix.length, px = (n + quiet * 2) * scale;
   canvas.width = px; canvas.height = px;
   const ctx = canvas.getContext("2d");
