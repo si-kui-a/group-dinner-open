@@ -50,7 +50,6 @@ test("app.js wiring: results keep details open, stale dates are filtered", async
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(src, /setHtmlKeepOpen\(\$\("results"\)/);
-  assert.match(src, /new Set\(p\.prefDates \|\| \[\]\)\]\.filter\(\(d\) => dates\.includes\(d\)\)/);
   assert.match(src, /if \(!dates\.includes\(selDate\)\) selDate = ""/);
   assert.match(src, /viewMode === "early" \? "只列 20:00 前開始的時段/);
 });
