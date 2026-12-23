@@ -3,11 +3,14 @@ import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, FOOD_FROM, stayHours, slot
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates, normalizePerson, budgetLow, withoutAlcohol } from "./core.js";
 import { renderShare } from "./share.js";
-import { esc, planName, top5Card, splitTop5, planCard as planCardOf, setHtmlKeepOpen, validNick } from "./view.js";
+import { createShare } from "./share-card.js";
+import { esc, planName, STATUS, top5Card, splitTop5, planCard as planCardOf, setHtmlKeepOpen, validNick } from "./view.js";
 import { mountScrollFab } from "./scroll-fab.js";
 
 mountScrollFab();
 const $ = (id) => document.getElementById(id);
+const sc = createShare({ STATUS, FLOOR_NAME, EARLY_LABEL, NOON_LABEL });
+const share = sc.share;
 const FLOORS = [["1", "1F 舞廳"], ["2", "2F KTV"], ["any", "都可以"]];
 
 // Hash: "#r=<room>" for guests, "#r=<room>&k=<adminKey>" for the host. No room = home page (create one).
@@ -267,10 +270,7 @@ function renderNow() {
     : `<section class="split-box"><h3>沒有全員都可以的日期，建議分兩組</h3>${organizerFixed() ? "" : orgPick}${extrasPick}${splitNotes}${split.groups.length
       ? `<p class="note-grey">已自動分成兩組${split.organizer ? "，主揪兩組都在" : ""}；${split.relaxed ? "沒有任何一組全員同時有空，所以各組只挑一個最多人能到的時段，" : ""}排序依序為：${split.relaxed ? "能到的人數最多、" : ""}兩組人數接近、愛心日期涵蓋多、每人均攤較低、想吃的菜色合意度高、共同時段多、日期早。</p>${split.groups.map(groupCard).join("")}`
       : '<p class="note-grey">就算分成兩組，也找不到各自共同可行的時段，請再放寬「不行」的標記。</p>'}${split.leftOut.length ? `<p class="note-grey">${split.relaxed ? "兩組時段都不行、" : split.organizer ? "與主揪沒有任何共同時段、" : "所有時段都標了不行、"}無法排進任何一組：${split.leftOut.map(who).join("、")}</p>` : ""}</section>`;
-  // Plain-text summary for pasting into a chat (replaces the old image card).
-  const copyText = example || !slots5.length || !plans5.length ? ""
-    : `聚餐建議：${when(slots5[0])}\n${planName(plans5[0])}・${plans5[0].label || ""}・約每人 $${Math.round(plans5[0].perPerson)}（${total} 人）`;
-  const shareBox = copyText ? `<p><button type="button" class="chip" data-copy-text="${esc(copyText)}">複製建議文字</button> <span class="note-grey" id="copyMsg" role="status"></span></p>` : "";
+  const shareBox = sc.box({ slots5, plans5, example, when, heads, named, validNick, total });
   const html = `
     ${splitBox}
     <h3>參與者（${total}）</h3>
@@ -300,6 +300,7 @@ function renderNow() {
   if (html !== lastResultsHtml) {
     lastResultsHtml = html;
     setHtmlKeepOpen($("results"), html);
+    sc.paint();
   }
 
   const top = Math.max(1, ...Object.values(dishVotes));
@@ -479,13 +480,18 @@ async function admSave() {
 }
 
 // ---- events ----
+document.addEventListener("change", (e) => {
+  const k = e.target.dataset?.sc;
+  if (!k) return;
+  if (k === "nicks") share.nicks = e.target.checked;
+  else share[k] = +e.target.value;
+  sc.paint();
+});
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || ["submit", "createBtn", "gateBtn", "admSave"].includes(b.id)) return;
-  if (b.dataset.copyText) {
-    const msg = $("copyMsg");
-    return navigator.clipboard.writeText(b.dataset.copyText).then(() => { msg.textContent = "已複製"; }, () => { msg.textContent = "此瀏覽器無法複製，請手動選取文字。"; });
-  }
+  if (b.dataset.scAct) return sc.action(b.dataset.scAct);
+  if (b.dataset.scMenu) return sc.setMenu(b.dataset.scMenu);
   if (b.dataset.menuAct) return menuAct(b);
   if (b.dataset.del) {
     if (!confirm(`刪除「${b.dataset.del}」的回覆？此動作無法復原。`)) return;

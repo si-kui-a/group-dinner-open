@@ -13,7 +13,7 @@ import shutil
 import sys
 from pathlib import Path
 
-SHARED = ["core.js", "menu-data.js", "view.js", "style.css", "tests/core.test.mjs", "tests/calc.test.mjs", "tests/slots.test.mjs", "scroll-fab.js", "tests/scroll-fab.test.mjs", "tests/normalize.test.mjs"]
+SHARED = ["core.js", "menu-data.js", "view.js", "style.css", "tests/core.test.mjs", "tests/calc.test.mjs", "tests/slots.test.mjs", "share-card.js", "tests/share-card.test.mjs", "scroll-fab.js", "tests/scroll-fab.test.mjs", "tests/normalize.test.mjs"]
 HERE = Path(__file__).resolve().parent.parent
 
 
