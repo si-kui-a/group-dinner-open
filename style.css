@@ -324,6 +324,9 @@ input[type=password], input[type=date], input[type=datetime-local] { font: inher
 .split-group { margin: 10px 0 0; }
 .split-group p { margin: 2px 0; }
 .split-group .split-days { margin: 4px 0 0; }
+.split-top5 { margin: 4px 0 6px; padding-left: 1.4rem; font-size: .92rem; }
+.split-top5 li { margin: 0 0 6px; overflow-wrap: anywhere; }
+.split-top5 .st { margin-left: .4rem; }
 .fold > summary { cursor: pointer; font-weight: 600; margin: 12px 0 6px; }
 /* PR3 layout: safe area, sticky jump bar, folded runner-up combos, zero-fee rows */
 body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
