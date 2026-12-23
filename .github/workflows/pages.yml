@@ -42,6 +42,8 @@ jobs:
           mkdir _site
           cp index.html app.js core.js store.js share.js share-card.js scroll-fab.js qr.js view.js menu-data.js style.css llms.txt _site/
           [ -f config.js ] && cp config.js _site/ || true
+      - name: Stamp module and asset URLs with the commit sha
+        run: node tools/stamp_version.mjs _site "${GITHUB_SHA::7}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
