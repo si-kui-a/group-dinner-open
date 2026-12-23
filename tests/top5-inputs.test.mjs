@@ -38,7 +38,7 @@ test("Top 5 number inputs sit in the shared .top5-ctl row styled by css, not inl
 
 test("Top 5 controls sit in a light card; dates are separate chips; scope note is one sentence with an i tooltip", () => {
   const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
-  assert.match(css, /\.top5-ctl\s*\{[^}]*display: grid;[^}]*background: #F6FAFF/);
+  assert.match(css, /\.top5-ctl\s*\{[^}]*display: grid;[^}]*background: var\(--tint-faint\)/);
   assert.match(css, /@media \(max-width: 639px\) \{ \.top5-ctl \{ grid-template-columns: minmax\(0, 1fr\)/);
   assert.ok(src.includes('class="day-chips"') && src.includes('class="day-chip"') && !src.includes("各日期可成行："));
   assert.ok(src.includes("僅影響本區 Top 5 排序，不改動上方方案與群組人數。") && src.includes('class="info-tip"'));
