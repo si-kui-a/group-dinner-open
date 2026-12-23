@@ -2,7 +2,6 @@ import { MENU } from "./menu-data.js";
 import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, FOOD_FROM, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, attendeesOn, dayOffGroups, offSummary, commonDays, splitTwoGroups, groupTopPlans, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd, md, dayLabel } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
 import { roomDates, normalizePerson, budgetLow, withoutAlcohol } from "./core.js";
-import { renderShare } from "./share.js";
 import { createShare } from "./share-card.js";
 import { calendarHtml, calendarDetail, esc, planName, STATUS, top5Card, splitTop5, planCard as planCardOf, setHtmlKeepOpen, validNick } from "./view.js";
 import { mountScrollFab } from "./scroll-fab.js";
@@ -435,7 +434,7 @@ async function create() {
     s.setAdminKey(r.admin_key);
     // The admin key is shown once; the host must keep this link, a lost key cannot be recovered.
     note.textContent = "";
-    renderShare(note, {
+    (await import("./share.js")).renderShare(note, {
       friendUrl: `${roomUrl(r.room)}&g=${r.guest_key}`, code: formatCode(r.guest_key),
       adminUrl: `${roomUrl(r.room)}&k=${r.admin_key}`,
       onEnter: () => { location.hash = `#r=${r.room}`; },

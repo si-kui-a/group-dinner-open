@@ -15,3 +15,8 @@ test("app.js wires the share card (box, paint, actions)", () => {
 test("share-card.js is deployed to Pages", () => {
   assert.match(pages, /share-card\.js/);
 });
+
+test("share.js (and qr.js behind it) loads only when a room is created", () => {
+  assert.doesNotMatch(app, /^import[^\n]*"\.\/share\.js"/m);
+  assert.match(app, /await import\("\.\/share\.js"\)/);
+});
