@@ -63,3 +63,9 @@ test("when split into groups, the page leads with each group's pick and hides th
   const g = [...app.matchAll(/\$\{grouped \?/g)].length;
   assert.ok(g >= 2, `global 前五組日期與時段 and 方案 must both be gated by grouped (found ${g})`);
 });
+
+test("Top 5 dates render only as the calendar with rank badges, no list", () => {
+  assert.ok(/calendarHtml\(dates,[^\n]*rank/.test(app), "calendar gets the rank map");
+  assert.ok(!/class="slots"/.test(app), "no Top 5 date list");
+  assert.ok(/data-cal/.test(readFileSync(new URL("../view.js", import.meta.url), "utf8")), "cells are clickable");
+});

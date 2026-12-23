@@ -1,8 +1,43 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizePerson, splitTwoGroups } from "../core.js";
+import { dayOffGroups, normalizePerson, splitTwoGroups } from "../core.js";
+import { calendarHtml, calendarDetail, calTier } from "../view.js";
 
 const ALL = ["noon", "early", "eve"];
+const people = [
+  normalizePerson({ nick: "整天", offDates: { "2027-01-05": ALL } }),
+  normalizePerson({ nick: "傍晚前", offDates: { "2027-01-05": ["early"] } }),
+  normalizePerson({ nick: "晚場", offDates: { "2027-01-05": ["eve"] } }),
+  normalizePerson({ nick: "零", extra: 1, offWeek: { 2: ALL } }), // 2027-01-05 is a Tuesday
+];
+
+test("dayOffGroups splits whole-day / before-20 / after-20 and counts heads", () => {
+  const g = dayOffGroups(people, "2027-01-05");
+  assert.deepEqual(g.off, ["整天", "零"]);
+  assert.equal(g.offN, 3);
+  assert.deepEqual(g.early, ["傍晚前"]);
+  assert.deepEqual(g.late, ["晚場"]);
+  assert.equal(dayOffGroups(people, "2027-01-06").offN, 0);
+});
+
+test("calendarHtml shows counts, marks the picked date, heart badge and Top 5 rank", () => {
+  const html = calendarHtml(["2027-01-05", "2027-01-06"], (d) => dayOffGroups(people, d), "2027-01-05", undefined, { total: 5, hearts: { "2027-01-05": 4 }, rank: { "2027-01-05": 1 } });
+  assert.match(html, /data-cal="2027-01-05" aria-pressed="true"/);
+  assert.match(html, /不行 3/);
+  assert.match(html, /皆可/);
+  assert.match(html, /<i class="cal-heart"[^>]*>♡ 4<\/i>/);
+  assert.match(html, /<i class="cal-rank" aria-label="第 1 名">№1<\/i>/);
+  assert.equal((html.match(/cal-rank/g) || []).length, 1);
+});
+
+test("calendarDetail lists names per group; calTier tints by share out", () => {
+  const html = calendarDetail("2027-01-05", dayOffGroups(people, "2027-01-05"), (n) => n);
+  assert.match(html, /整天不行<\/b>：<span class="nm nm-off">整天<\/span><span class="nm nm-off">零<\/span>/);
+  assert.match(calendarDetail("", {}, (n) => n), /點日期/);
+  assert.equal(calTier({ offN: 0, earlyN: 0 }, 10), "t0");
+  assert.equal(calTier({ offN: 2, earlyN: 0 }, 10), "t1");
+  assert.equal(calTier({ offN: 6, earlyN: 0 }, 10), "t3");
+});
 
 const D = "2027-01-05";
 const only = (nick, free) => normalizePerson({ nick, offDates: { [D]: ALL.filter((s) => s !== free) } });
