@@ -1,7 +1,7 @@
 import { MENU } from "./menu-data.js";
 import { rawLine, FINISH_BY, EARLY_LABEL, NOON_LABEL, FOOD_FROM, stayHours, slotWindow, clock, heads, headCount, MAX_EXTRA, SLOTS, WEEKDAYS, FLOOR_NAME, CAP_HOURS, withFee, median, dateRange, availability, attendeesOn, dayOffGroups, offSummary, commonDays, splitTwoGroups, groupTopPlans, plan, openDates, topSlots, topPlans, pickTop, upcoming, ymd, md, dayLabel } from "./core.js";
 import { CONFIG_NICK, errorText, createRoomApi, createRoomSession, hasBackend, loginByPassword, formatCode } from "./store.js";
-import { roomDates, normalizePerson, budgetLow, withoutAlcohol } from "./core.js";
+import { sanitizeCfg, roomDates, normalizePerson, budgetLow, withoutAlcohol } from "./core.js";
 import { createShare } from "./share-card.js";
 import { calendarHtml, calendarDetail, esc, planName, STATUS, top5Card, splitTop5, planCard as planCardOf, setHtmlKeepOpen, validNick } from "./view.js";
 import { mountScrollFab } from "./scroll-fab.js";
@@ -91,7 +91,7 @@ function renderOffDate() {
   $("prefGrid").innerHTML = dates.filter((d) => open.has(d)).map((d) => {
     return dayBtn(d, `data-pref="${d}" aria-pressed="${!!me.prefDates?.includes(d)}"`);
   }).join("");
-  $("offSlots").innerHTML = selDate && dates.includes(selDate) ?SLOTS.map((s) => `<button type="button" class="chip on-off" data-slot="${s.id}" aria-pressed="${!!me.offDates[selDate]?.includes(s.id)}" aria-label="${esc(s.label)} 不行">${esc(s.label)} ✕</button>`).join("") : "";
+  $("offSlots").innerHTML = selDate && dates.includes(selDate) ? SLOTS.map((s) => `<button type="button" class="chip on-off" data-slot="${s.id}" aria-pressed="${!!me.offDates[selDate]?.includes(s.id)}" aria-label="${esc(s.label)} 不行">${esc(s.label)} ✕</button>`).join("") : "";
 }
 
 // Party size stepper (base 1 = just me).
@@ -338,7 +338,7 @@ async function poll() {
   try {
     const { room: r, rows } = await store.get();
     const c = rows.find((x) => x.nick === CONFIG_NICK);
-    if (c) cfg = { ...cfg, ...c };
+    if (c) cfg = { ...cfg, ...sanitizeCfg(c) };
     people = rows.filter((x) => x.nick !== CONFIG_NICK).map(normalizePerson);
     applyInfo(r, rows);
     // Nothing new from the server (same room info, config and rows): the screen already shows it.
