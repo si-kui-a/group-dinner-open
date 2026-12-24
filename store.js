@@ -137,6 +137,9 @@ export function localApi(storage = globalThis.localStorage) {
       if (!nick || nick.length > 20 || typeof data !== "object" || Array.isArray(data) || data === null) throw fail("bad_input");
       if (nick === CONFIG_NICK) {
         if (Object.keys(data).some((k) => !["hours", "early", "hostess"].includes(k))) throw fail("bad_input");
+        const { hostess: h, early: e, hours: hr } = data; // same value rules as migrations/003
+        if ((h != null && !(Number.isInteger(h) && h >= 0 && h <= 20)) || (e !== undefined && typeof e !== "boolean")
+          || (hr != null && !(typeof hr === "number" && hr >= 0 && hr <= 24))) throw fail("bad_input");
         rows[nick] = { data, at: new Date().toISOString() }; put(db); return { ok: true };
       }
       if (r.deadline && Date.parse(r.deadline) <= Date.now()) throw fail("closed");

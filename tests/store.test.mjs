@@ -214,3 +214,14 @@ test("admin sees the guest key in room info so the link can be re-copied", async
   s.setAdminKey(admin_key);
   assert.equal((await s.get()).room.guest_key, guest_key);
 });
+
+test("local api: __config values are validated like migration 003", async () => {
+  const api = localApi(fakeStorage());
+  const { room } = await newRoom(api, {});
+  const s = await sess(api, room);
+  await s.save(CONFIG_NICK, { hostess: 0, early: false });
+  await s.save(CONFIG_NICK, { hostess: null });
+  for (const bad of [{ hostess: "x" }, { hostess: -1 }, { hostess: 21 }, { hostess: 1.5 }, { early: "yes" }, { hours: 99 }]) {
+    assert.equal(await code(s.save(CONFIG_NICK, bad)), "bad_input", JSON.stringify(bad));
+  }
+});
